@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QR-Based Classroom Anonymous Doubt Submission & Teacher Response System – DTI Project</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060b18;--surface:#0d1425;--card:#111b30;--card2:#152035;
+  --border:rgba(100,180,255,0.10);--border2:rgba(100,180,255,0.22);
+  --accent:#38bdf8;--accent2:#818cf8;--accent3:#34d399;--accent4:#fb923c;--danger:#f87171;
+  --text:#dde6f0;--muted:#8298b0;--head:#f0f6ff;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:15px;line-height:1.7;overflow-x:hidden}
+#cursor{position:fixed;width:10px;height:10px;border-radius:50%;background:var(--accent);pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:transform 0.1s;mix-blend-mode:screen}
+#cursor-ring{position:fixed;width:36px;height:36px;border-radius:50%;border:1px solid rgba(56,189,248,0.4);pointer-events:none;z-index:9998;transform:translate(-50%,-50%)}
+@media(hover:none){#cursor,#cursor-ring{display:none}}
+#particles-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0.4}
+#loader{position:fixed;inset:0;background:var(--bg);z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity 0.6s}
+.loader-bar{width:220px;height:3px;background:rgba(56,189,248,0.15);border-radius:99px;overflow:hidden}
+.loader-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));border-radius:99px;width:0%}
+.loader-text{font-family:'Syne',sans-serif;font-size:0.75rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted)}
+
+/* NAVIGATION */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:0 5%;height:64px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,11,24,0.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-brand{display:flex;align-items:center;gap:10px;font-family:'Syne',sans-serif;font-weight:800;font-size:0.95rem;color:var(--head);text-decoration:none}
+.nav-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:0.82rem;font-weight:900;color:#fff;flex-shrink:0}
+.nav-links{display:flex;gap:22px;list-style:none}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:0.8rem;font-weight:500;letter-spacing:0.02em;transition:color 0.2s;position:relative}
+.nav-links a::after{content:'';position:absolute;bottom:-3px;left:0;right:0;height:1.5px;background:var(--accent);transform:scaleX(0);transition:transform 0.3s;transform-origin:left}
+.nav-links a:hover,.nav-links a.active{color:var(--accent)}
+.nav-links a:hover::after,.nav-links a.active::after{transform:scaleX(1)}
+.nav-pill{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:0.68rem;font-weight:700;padding:5px 14px;border-radius:99px;letter-spacing:0.05em;text-transform:uppercase}
+.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
+.hamburger span{width:22px;height:2px;background:var(--text);border-radius:2px;transition:all 0.3s}
+@media(max-width:960px){.nav-links{display:none}.hamburger{display:flex}}
+.mobile-menu{display:none;position:fixed;top:64px;left:0;right:0;background:rgba(6,11,24,0.98);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:20px 6%;z-index:499;flex-direction:column;gap:14px}
+.mobile-menu.open{display:flex}
+.mobile-menu a{color:var(--text);text-decoration:none;font-size:0.95rem;font-weight:500;padding:8px 0;border-bottom:1px solid var(--border)}
+
+/* LAYOUT & TYPOGRAPHY */
+.page-section{position:relative;z-index:1;padding:96px 6%;max-width:1240px;margin:0 auto}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity 0.65s ease,transform 0.65s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.sec-tag{font-size:0.68rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+.sec-h{font-family:'Syne',sans-serif;font-size:clamp(1.85rem,4vw,2.75rem);font-weight:800;color:var(--head);letter-spacing:-0.03em;line-height:1.14;margin-bottom:14px}
+.sec-sub{font-size:0.96rem;color:var(--muted);max-width:640px;line-height:1.75}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);max-width:1240px;margin:0 auto}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:120px 6% 80px;position:relative;z-index:1}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.24);color:var(--accent);font-size:0.72rem;font-weight:700;padding:7px 18px;border-radius:99px;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:26px}
+.hero-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+h1.hero-title{font-family:'Syne',sans-serif;font-size:clamp(2.4rem,6.2vw,4.9rem);font-weight:800;line-height:1.08;color:var(--head);letter-spacing:-0.035em;max-width:960px;margin-bottom:20px}
+h1.hero-title .grad{background:linear-gradient(135deg,#38bdf8 0%,#818cf8 50%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:1.05rem;color:var(--muted);max-width:660px;margin:0 auto 28px;font-weight:300;line-height:1.8}
+.flow-ribbon{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:36px}
+.flow-chip{background:var(--card);border:1px solid var(--border2);padding:5px 14px;border-radius:99px;font-size:0.73rem;font-weight:600;color:var(--text)}
+.flow-chip span{color:var(--accent);margin-right:4px}
+.hero-ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:64px}
+.btn-p{background:linear-gradient(135deg,#38bdf8,#818cf8);color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:0.86rem;padding:14px 30px;border-radius:11px;border:none;cursor:pointer;text-decoration:none;letter-spacing:0.02em;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 28px rgba(56,189,248,0.25);display:inline-block}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 40px rgba(56,189,248,0.38)}
+.btn-g{background:transparent;color:var(--text);border:1px solid var(--border2);font-family:'Syne',sans-serif;font-weight:600;font-size:0.86rem;padding:14px 30px;border-radius:11px;cursor:pointer;text-decoration:none;transition:border-color 0.2s,color 0.2s,background 0.2s;display:inline-block}
+.btn-g:hover{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,0.06)}
+.stats-row{display:flex;gap:48px;justify-content:center;flex-wrap:wrap}
+.stat-box{text-align:center}
+.stat-num{font-family:'Syne',sans-serif;font-size:2.4rem;font-weight:800;background:linear-gradient(135deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.stat-lbl{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:6px}
+
+/* PROBLEM & CONTEXT */
+.prob-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:44px}
+.prob-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;transition:all 0.35s;position:relative;overflow:hidden}
+.prob-card:hover{border-color:rgba(56,189,248,0.3);transform:translateY(-5px);box-shadow:0 18px 50px rgba(0,0,0,0.3)}
+.prob-icon-box{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;font-size:1.3rem}
+.p1{background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.25)}
+.p2{background:rgba(129,140,248,0.1);border:1px solid rgba(129,140,248,0.25)}
+.p3{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25)}
+.p4{background:rgba(251,146,60,0.1);border:1px solid rgba(251,146,60,0.25)}
+.prob-card h3{font-family:'Syne',sans-serif;font-size:0.98rem;font-weight:700;color:var(--head);margin-bottom:8px}
+.prob-card p{font-size:0.84rem;color:var(--muted);line-height:1.65}
+.context-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:32px}
+.ctx-card{background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:22px 24px}
+.ctx-card h4{font-family:'Syne',sans-serif;font-size:0.85rem;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+.ctx-card p{font-size:0.86rem;color:var(--text)}
+.quote-box{background:linear-gradient(135deg,rgba(56,189,248,0.06),rgba(129,140,248,0.06));border:1px solid rgba(56,189,248,0.18);border-left:3px solid var(--accent);border-radius:14px;padding:24px 28px;margin-top:32px}
+.quote-box p{font-size:0.96rem;font-style:italic;color:var(--text);line-height:1.8}
+.quote-box cite{display:block;font-size:0.74rem;color:var(--accent);font-style:normal;font-weight:600;margin-top:8px}
+
+/* EMPATHY DATA, EMPATHY MAP & PAINS/GAINS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;margin-top:40px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px 20px;text-align:center;position:relative;overflow:hidden;transition:transform 0.3s}
+.stat-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent3))}
+.stat-card:hover{transform:translateY(-4px)}
+.big-num{font-family:'Syne',sans-serif;font-size:3rem;font-weight:800;background:linear-gradient(135deg,#38bdf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.stat-card p{font-size:0.8rem;color:var(--muted);margin-top:8px}
+
+.empathy-map-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:24px}
+@media(max-width:720px){.empathy-map-grid{grid-template-columns:1fr}}
+.emap-quad{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;position:relative}
+.emap-quad h4{font-family:'Syne',sans-serif;font-size:0.9rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.emap-quad ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.emap-quad li{font-size:0.85rem;color:var(--text);padding-left:16px;position:relative;line-height:1.55}
+.emap-quad li::before{content:'•';position:absolute;left:0;color:var(--accent);font-weight:bold}
+
+.pg-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:28px}
+@media(max-width:760px){.pg-grid{grid-template-columns:1fr}}
+.pg-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px}
+.pg-box.pains{border-top:3px solid var(--danger)}
+.pg-box.gains{border-top:3px solid var(--accent3)}
+.pg-box h4{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:var(--head);margin-bottom:16px}
+.pg-item{margin-bottom:12px;font-size:0.85rem;color:var(--muted);line-height:1.6}
+.pg-item strong{color:var(--head)}
+
+/* PERSONAS */
+.persona-tabs{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.ptab{background:transparent;border:1px solid var(--border);color:var(--muted);padding:9px 20px;border-radius:99px;cursor:pointer;font-size:0.82rem;font-weight:500;transition:all 0.2s;font-family:'Inter',sans-serif}
+.ptab.active{background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.35);color:var(--accent)}
+.persona-content{display:none;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:26px;margin-top:14px;animation:slideIn 0.3s ease}
+.persona-content.active{display:block}
+.persona-header{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.persona-av{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem;color:#fff;flex-shrink:0}
+.persona-name{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--head)}
+.persona-role{font-size:0.76rem;color:var(--muted)}
+.persona-tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ptag{font-size:0.72rem;padding:4px 12px;border-radius:99px;font-weight:600}
+.ptag.red{background:rgba(248,113,113,0.1);color:#f87171;border:1px solid rgba(248,113,113,0.2)}
+.ptag.green{background:rgba(52,211,153,0.1);color:var(--accent3);border:1px solid rgba(52,211,153,0.2)}
+.ptag.blue{background:rgba(56,189,248,0.1);color:var(--accent);border:1px solid rgba(56,189,248,0.2)}
+.persona-content p{font-size:0.86rem;color:var(--muted);line-height:1.75}
+
+/* DEFINE: HMW & PROBLEM TREE */
+.hmw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:28px}
+.hmw-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 22px;transition:border-color 0.25s}
+.hmw-card:hover{border-color:var(--accent2)}
+.hmw-num{font-family:'Syne',sans-serif;font-size:0.72rem;font-weight:800;color:var(--accent2);letter-spacing:0.1em;margin-bottom:6px}
+.hmw-card p{font-size:0.88rem;color:var(--head);font-weight:500}
+
+.tree-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:32px}
+@media(max-width:850px){.tree-grid{grid-template-columns:1fr}}
+.tree-col{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+.tree-col h4{font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:14px}
+.tree-col ul{list-style:none;display:flex;flex-direction:column;gap:10px}
+.tree-col li{font-size:0.83rem;color:var(--muted);line-height:1.55;padding-left:14px;border-left:2px solid var(--border2)}
+
+/* IDEATE: CRAZY EIGHTS, SCAMPER & PRIORITIZATION */
+.ideate-tabs{display:flex;gap:10px;margin-top:32px;flex-wrap:wrap}
+.itab{background:var(--card);border:1px solid var(--border);color:var(--muted);padding:10px 20px;border-radius:10px;cursor:pointer;font-family:'Syne',sans-serif;font-size:0.8rem;font-weight:700;transition:all 0.2s}
+.itab.active{background:linear-gradient(135deg,rgba(56,189,248,0.16),rgba(129,140,248,0.16));border-color:var(--accent);color:var(--head)}
+.ipanel{display:none;margin-top:22px;animation:slideIn 0.35s ease}
+.ipanel.active{display:block}
+
+.c8-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.c8-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;transition:transform 0.25s,border-color 0.25s}
+.c8-card:hover{transform:translateY(-4px);border-color:rgba(56,189,248,0.35)}
+.c8-track{font-size:0.66rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent3);margin-bottom:4px}
+.c8-card h4{font-family:'Syne',sans-serif;font-size:0.94rem;font-weight:700;color:var(--head);margin-bottom:8px}
+.c8-card p{font-size:0.8rem;color:var(--muted);line-height:1.6}
+
+.matrix-2x2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.matrix-2x2{grid-template-columns:1fr}}
+.m-quad{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+.m-quad h4{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:12px}
+.m-quad ul{list-style:none;display:flex;flex-direction:column;gap:8px}
+.m-quad li{font-size:0.83rem;color:var(--text);display:flex;align-items:center;gap:8px}
+
+/* PROCESS TIMELINE */
+.phase-nav{display:flex;gap:0;margin-top:38px;border:1px solid var(--border);border-radius:14px 14px 0 0;overflow:hidden}
+.phase-btn{flex:1;padding:14px 8px;background:transparent;border:none;border-right:1px solid var(--border);cursor:pointer;transition:background 0.2s;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-family:'Inter',sans-serif;font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em}
+.phase-btn:last-child{border-right:none}
+.phase-btn .ph-icon{width:36px;height:36px;border-radius:50%;background:var(--card2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:all 0.3s}
+.phase-btn:hover{background:rgba(56,189,248,0.04);color:var(--text)}
+.phase-btn.active{background:rgba(56,189,248,0.08);color:var(--accent)}
+.phase-btn.active .ph-icon{background:rgba(56,189,248,0.16);border-color:rgba(56,189,248,0.4)}
+.phase-panel{display:none;background:var(--card);border:1px solid var(--border);border-radius:0 0 14px 14px;border-top:none;padding:30px;animation:slideIn 0.35s ease}
+.phase-panel.active{display:block}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.phase-panel h3{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;color:var(--head);margin-bottom:8px}
+.phase-panel .phase-meta{font-size:0.74rem;color:var(--accent);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:12px}
+.phase-panel p{font-size:0.88rem;color:var(--muted);margin-bottom:16px;line-height:1.75}
+.phase-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.pp{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 15px;font-size:0.81rem;color:var(--text);display:flex;align-items:flex-start;gap:10px}
+.pp-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+
+/* SOLUTION & JOURNEY MAP */
+.sol-layout{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;margin-top:44px}
+@media(max-width:850px){.sol-layout{grid-template-columns:1fr}}
+.steps-list{display:flex;flex-direction:column;gap:13px}
+.step-row{display:flex;gap:16px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:13px;padding:16px 18px;transition:all 0.3s;cursor:pointer}
+.step-row:hover,.step-row.active{border-color:rgba(56,189,248,0.35);background:var(--card2);transform:translateX(4px)}
+.step-n{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#818cf8);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:0.74rem;font-weight:800;color:#fff;flex-shrink:0}
+.step-row h4{font-family:'Syne',sans-serif;font-size:0.88rem;font-weight:700;color:var(--head);margin-bottom:3px}
+.step-row p{font-size:0.79rem;color:var(--muted);line-height:1.55}
+.mockup-device{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px}
+.device-chrome{display:flex;align-items:center;gap:6px;margin-bottom:18px}
+.d-dot{width:9px;height:9px;border-radius:50%}
+.device-label{font-size:0.68rem;color:var(--muted);margin-left:8px;letter-spacing:0.06em}
+.phone-frame{max-width:300px;margin:0 auto;background:var(--surface);border-radius:18px;border:1px solid var(--border);overflow:hidden}
+.phone-top{background:linear-gradient(135deg,rgba(56,189,248,0.16),rgba(129,140,248,0.16));padding:15px;border-bottom:1px solid var(--border);text-align:center}
+.phone-top h4{font-family:'Syne',sans-serif;font-size:0.86rem;font-weight:800;color:var(--head)}
+.phone-body{padding:16px;display:flex;flex-direction:column;gap:10px}
+.anon-badge{background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25);color:var(--accent3);font-size:0.65rem;font-weight:700;padding:5px 12px;border-radius:99px;text-align:center}
+.p-input{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:12px;font-size:0.78rem;color:var(--text);min-height:66px}
+.p-select{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:10px 12px;font-size:0.75rem;color:var(--accent2);display:flex;justify-content:space-between;align-items:center}
+.p-submit{background:linear-gradient(135deg,#38bdf8,#818cf8);color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:0.78rem;padding:11px;border-radius:9px;text-align:center}
+.p-footer{text-align:center;font-size:0.67rem;color:var(--muted);padding-top:4px}
+
+.table-wrap{overflow-x:auto;margin-top:24px;border-radius:14px;border:1px solid var(--border)}
+.comp-table{width:100%;border-collapse:collapse;min-width:600px}
+.comp-table th{background:rgba(56,189,248,0.08);color:var(--accent);font-family:'Syne',sans-serif;font-size:0.73rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:14px 16px;text-align:left;border-bottom:1px solid var(--border)}
+.comp-table td{padding:13px 16px;font-size:0.83rem;color:var(--text);border-bottom:1px solid var(--border);vertical-align:top}
+.comp-table tr{background:var(--card)}
+.comp-table tr:last-child td{border-bottom:none}
+.comp-table .win-row{background:rgba(56,189,248,0.07)}
+.tag-y{color:var(--accent3);font-size:0.76rem;font-weight:600}
+.tag-n{color:#f87171;font-size:0.76rem}
+
+/* ═══════════════════════════════
+   LIVE DEMO — SESSION-GATED SYSTEM
+   ═══════════════════════════════ */
+.demo-wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:96px 6% 64px}
+.demo-header{text-align:center;margin-bottom:44px}
+.role-toggle{display:inline-flex;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:5px;gap:4px;margin-top:22px}
+.role-tab{padding:10px 26px;border-radius:10px;border:none;background:transparent;font-family:'Syne',sans-serif;font-weight:700;font-size:0.86rem;cursor:pointer;transition:all 0.25s;color:var(--muted)}
+.role-tab.t-active{background:linear-gradient(135deg,#818cf8,#34d399);color:#fff;box-shadow:0 4px 16px rgba(129,140,248,0.25)}
+.role-tab.s-active{background:linear-gradient(135deg,#38bdf8,#818cf8);color:#fff;box-shadow:0 4px 16px rgba(56,189,248,0.25)}
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+@media(max-width:920px){.demo-grid{grid-template-columns:1fr}}
+.demo-panel{border-radius:20px;overflow:hidden;border:1px solid var(--border2);background:var(--card)}
+.panel-hdr{padding:16px 22px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.panel-hdr.teacher-hdr{background:linear-gradient(135deg,rgba(129,140,248,0.14),rgba(52,211,153,0.08))}
+.panel-hdr.student-hdr{background:linear-gradient(135deg,rgba(56,189,248,0.14),rgba(129,140,248,0.08))}
+.role-badge{font-family:'Syne',sans-serif;font-size:0.72rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;padding:4px 12px;border-radius:99px}
+.rb-teacher{background:rgba(129,140,248,0.14);color:var(--accent2);border:1px solid rgba(129,140,248,0.28)}
+.rb-student{background:rgba(56,189,248,0.14);color:var(--accent);border:1px solid rgba(56,189,248,0.28)}
+.live-dot-wrap{display:flex;align-items:center;gap:5px;font-size:0.7rem;font-weight:600;margin-left:auto}
+.live-dot{width:6px;height:6px;border-radius:50%;animation:blink 1.5s infinite}
+.panel-body{padding:22px}
+
+.session-create-box p{font-size:0.88rem;color:var(--muted);margin-bottom:20px;line-height:1.7;text-align:center}
+.btn-gen{width:100%;padding:14px;background:linear-gradient(135deg,#818cf8,#34d399);border:none;border-radius:12px;color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:0.92rem;cursor:pointer;letter-spacing:0.04em;transition:transform 0.2s,box-shadow 0.2s;box-shadow:0 4px 20px rgba(129,140,248,0.25);margin-bottom:12px}
+.btn-gen:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(129,140,248,0.4)}
+.btn-end{width:100%;padding:11px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.22);border-radius:10px;color:#f87171;font-family:'Syne',sans-serif;font-weight:700;font-size:0.84rem;cursor:pointer;transition:all 0.2s;margin-top:14px}
+.btn-end:hover{background:rgba(248,113,113,0.16)}
+.session-code-display{background:linear-gradient(135deg,rgba(129,140,248,0.09),rgba(52,211,153,0.06));border:1px solid rgba(129,140,248,0.22);border-radius:16px;padding:18px;text-align:center;margin-bottom:14px}
+.session-code-label{font-family:'Syne',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.big-code{font-family:'Syne',sans-serif;font-size:2.4rem;font-weight:800;letter-spacing:0.22em;color:var(--head);line-height:1.2}
+.code-hint{font-size:0.76rem;color:var(--muted);margin-top:6px}
+.qr-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;margin-bottom:14px}
+.qr-label{font-family:'Syne',sans-serif;font-size:0.68rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+#qr-canvas-wrap{display:flex;justify-content:center;margin-bottom:6px}
+#qr-canvas-wrap canvas,#qr-canvas-wrap img{border-radius:8px;padding:8px;background:#fff}
+.qr-sub{font-size:0.72rem;color:var(--muted)}
+.session-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.smeta-pill{flex:1;min-width:72px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 6px;text-align:center}
+.smeta-n{font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;background:linear-gradient(135deg,#818cf8,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.smeta-l{font-size:0.61rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-top:3px}
+.t-toolbar{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.t-search{flex:1;min-width:110px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 11px;color:var(--text);font-size:0.82rem;font-family:'Inter',sans-serif;outline:none}
+.t-search:focus{border-color:rgba(56,189,248,0.4)}
+.filter-chip{padding:5px 10px;border-radius:99px;border:1px solid var(--border);background:transparent;font-size:0.72rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all 0.2s}
+.filter-chip.on{background:rgba(56,189,248,0.12);border-color:rgba(56,189,248,0.35);color:var(--accent)}
+.doubts-feed{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow-y:auto;padding-right:3px}
+.doubt-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;animation:cardIn 0.35s ease}
+@keyframes cardIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.doubt-card.answered-card{border-left:3px solid var(--accent3)}
+.doubt-card.pending-card{border-left:3px solid var(--accent4)}
+.dc-question{font-size:0.89rem;color:var(--head);font-weight:500;line-height:1.55;margin-bottom:9px}
+.dc-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pill{font-size:0.62rem;font-weight:700;padding:2px 9px;border-radius:99px;text-transform:capitalize}
+.pill-concept{background:rgba(56,189,248,0.12);color:var(--accent)}
+.pill-exam{background:rgba(129,140,248,0.12);color:var(--accent2)}
+.pill-assignment{background:rgba(251,146,60,0.12);color:var(--accent4)}
+.pill-general{background:rgba(52,211,153,0.12);color:var(--accent3)}
+.pill-pending{background:rgba(251,146,60,0.08);color:var(--accent4);border:1px solid rgba(251,146,60,0.22)}
+.pill-answered{background:rgba(52,211,153,0.08);color:var(--accent3);border:1px solid rgba(52,211,153,0.22)}
+.upvote-btn{display:inline-flex;align-items:center;gap:4px;background:rgba(56,189,248,0.05);border:1px solid var(--border2);border-radius:6px;padding:3px 9px;cursor:pointer;font-size:0.72rem;font-weight:600;color:var(--text);transition:all 0.2s}
+.upvote-btn:hover,.upvote-btn.voted{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,0.14)}
+.time-lbl{font-size:0.64rem;color:var(--muted);margin-left:auto}
+.dc-answer-box{background:rgba(52,211,153,0.06);border:1px solid rgba(52,211,153,0.18);border-radius:9px;padding:10px 13px;margin-top:8px}
+.dc-answer-lbl{font-size:0.62rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--accent3);margin-bottom:4px}
+.dc-answer-text{font-size:0.84rem;color:var(--text);line-height:1.55}
+.answer-form{margin-top:10px;display:none}
+.answer-form.open{display:block}
+.answer-form textarea{width:100%;background:var(--bg);border:1px solid rgba(129,140,248,0.3);border-radius:9px;padding:10px 12px;color:var(--text);font-family:'Inter',sans-serif;font-size:0.84rem;resize:none;outline:none;min-height:68px}
+.answer-form-btns{display:flex;gap:8px;margin-top:8px}
+.btn-post-ans{padding:7px 16px;background:linear-gradient(135deg,#818cf8,#34d399);border:none;border-radius:8px;color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:0.78rem;cursor:pointer}
+.btn-cancel-ans{padding:7px 13px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:0.78rem;cursor:pointer}
+.btn-open-answer{padding:6px 13px;background:rgba(129,140,248,0.09);border:1px solid rgba(129,140,248,0.22);border-radius:7px;color:var(--accent2);font-family:'Syne',sans-serif;font-size:0.74rem;font-weight:700;cursor:pointer;margin-top:6px}
+.btn-del{padding:3px 8px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.18);border-radius:6px;color:#f87171;font-size:0.7rem;cursor:pointer}
+.empty-state,.no-session-feed{text-align:center;padding:34px 18px;color:var(--muted)}
+.no-session-feed{border:1px dashed var(--border);border-radius:12px}
+.empty-state .ei,.no-session-feed .ni{font-size:2rem;margin-bottom:8px}
+
+/* Student Gate & Form */
+.gate-header{text-align:center;margin-bottom:22px}
+.gate-header h3{font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:800;color:var(--head);margin-bottom:6px}
+.gate-header p{font-size:0.86rem;color:var(--muted);line-height:1.65}
+.digit-label{font-size:0.7rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.code-digit-group{display:flex;gap:8px;margin-bottom:10px;justify-content:center}
+.code-digit{flex:1;background:var(--bg);border:2px solid var(--border);border-radius:11px;padding:12px 4px;text-align:center;font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:700;color:var(--head);outline:none;max-width:54px}
+.code-digit:focus{border-color:rgba(56,189,248,0.55);box-shadow:0 0 0 3px rgba(56,189,248,0.12)}
+.code-digit.filled{border-color:rgba(56,189,248,0.45);background:rgba(56,189,248,0.06)}
+.btn-join{width:100%;padding:13px;background:linear-gradient(135deg,#38bdf8,#818cf8);border:none;border-radius:12px;color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:0.9rem;cursor:pointer;margin-top:6px}
+.btn-join:disabled{opacity:0.45;cursor:not-allowed}
+.gate-divider{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:0.72rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase}
+.gate-divider::before,.gate-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.qr-notice{background:rgba(52,211,153,0.06);border:1px solid rgba(52,211,153,0.2);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.qr-notice p{font-size:0.82rem;color:var(--muted);line-height:1.6}
+.qr-notice p strong{color:var(--accent3)}
+.gate-error{background:rgba(248,113,113,0.09);border:1px solid rgba(248,113,113,0.25);border-radius:9px;padding:9px 14px;font-size:0.82rem;color:#f87171;text-align:center;display:none;margin-top:10px}
+.gate-error.show{display:block}
+.gate-shake{animation:shake 0.4s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+.joined-banner{background:linear-gradient(135deg,rgba(56,189,248,0.08),rgba(52,211,153,0.07));border:1px solid rgba(52,211,153,0.22);border-radius:12px;padding:12px 15px;display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.jb-text strong{font-size:0.85rem;font-weight:700;color:var(--accent3);display:block}
+.jb-text span{font-size:0.75rem;color:var(--muted)}
+.anon-notice{background:rgba(52,211,153,0.07);border:1px solid rgba(52,211,153,0.2);border-radius:10px;padding:9px 13px;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.anon-notice p{font-size:0.78rem;color:var(--muted)}
+.form-field{margin-bottom:12px}
+.form-field label{display:block;font-size:0.69rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.form-field textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px 13px;color:var(--text);font-family:'Inter',sans-serif;font-size:0.88rem;resize:none;outline:none;min-height:88px}
+.form-field textarea:focus{border-color:rgba(56,189,248,0.45)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.form-field select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;color:var(--text);font-family:'Inter',sans-serif;font-size:0.85rem;outline:none}
+.char-bar-wrap{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.char-bar-bg{flex:1;height:3px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden}
+.char-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width 0.2s}
+.char-lbl{font-size:0.7rem;color:var(--muted);min-width:52px;text-align:right}
+.submit-btn{width:100%;padding:13px;background:linear-gradient(135deg,#38bdf8,#818cf8);border:none;border-radius:11px;color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:0.88rem;cursor:pointer}
+.submit-btn:disabled{opacity:0.5;cursor:not-allowed}
+.spinner{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.success-flash{display:none;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);border-radius:10px;padding:10px 14px;text-align:center;margin-top:10px}
+.success-flash p{font-size:0.83rem;color:var(--accent3);font-weight:600}
+.btn-leave{padding:7px 14px;background:transparent;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:0.76rem;cursor:pointer;display:block;margin:10px auto 0}
+.btn-leave:hover{color:#f87171;border-color:rgba(248,113,113,0.3)}
+.s-subtabs{display:flex;gap:8px;margin-top:16px;border-top:1px solid var(--border);padding-top:14px;margin-bottom:10px}
+.s-subtab{flex:1;padding:7px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:0.74rem;font-weight:700;cursor:pointer;text-align:center}
+.s-subtab.active{border-color:var(--accent);color:var(--accent);background:rgba(56,189,248,0.08)}
+
+/* RESULTS, FUTURE & TEAM */
+.res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:40px}
+.res-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;text-align:center;transition:transform 0.3s}
+.res-card:hover{transform:translateY(-5px)}
+.res-icon{font-size:2rem;margin-bottom:12px;display:block}
+.res-card h3{font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;color:var(--head);margin-bottom:8px}
+.res-card p{font-size:0.81rem;color:var(--muted);line-height:1.6}
+.future-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:40px}
+.fut-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;display:flex;gap:14px;align-items:flex-start}
+.fut-dot{width:7px;height:7px;border-radius:50%;background:var(--accent3);flex-shrink:0;margin-top:7px}
+.fut-item h4{font-family:'Syne',sans-serif;font-size:0.86rem;font-weight:700;color:var(--head);margin-bottom:4px}
+.fut-item p{font-size:0.78rem;color:var(--muted);line-height:1.55}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-top:36px}
+.tm-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px 16px;text-align:center;transition:all 0.3s}
+.tm-card:hover{transform:translateY(-4px);border-color:rgba(129,140,248,0.35)}
+.tm-av{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;color:#fff;margin:0 auto 12px}
+.tm-card h4{font-family:'Syne',sans-serif;font-size:0.86rem;font-weight:700;color:var(--head);margin-bottom:4px}
+.tm-card .tm-role{font-size:0.7rem;color:var(--accent);font-weight:600}
+.tm-card .tm-id{font-size:0.68rem;color:var(--muted);margin-top:4px;font-family:monospace}
+.guide-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;margin-top:22px;display:flex;gap:24px;flex-wrap:wrap}
+.guide-item{flex:1;min-width:210px}
+.guide-item .g-lbl{font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;font-weight:700;margin-bottom:5px}
+.guide-item .g-name{font-family:'Syne',sans-serif;font-weight:700;color:var(--head);font-size:0.95rem}
+.guide-item .g-role{font-size:0.78rem;color:var(--muted)}
+footer{background:var(--surface);border-top:1px solid var(--border);padding:40px 6% 28px;position:relative;z-index:1;text-align:center}
+.foot-logo{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;background:linear-gradient(135deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}
+footer p{font-size:0.78rem;color:var(--muted);line-height:1.8}
+.foot-quote{font-size:0.76rem;color:rgba(130,152,176,0.75);margin-top:14px;font-style:italic;border-top:1px solid var(--border);padding-top:14px}
+#btt{position:fixed;bottom:26px;right:26px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#38bdf8,#818cf8);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:400;opacity:0;transform:translateY(16px);transition:all 0.3s;box-shadow:0 4px 20px rgba(56,189,248,0.3)}
+#btt.show{opacity:1;transform:translateY(0)}
+#btt svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(16px);padding:10px 22px;border-radius:99px;font-size:0.8rem;font-weight:600;z-index:600;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.success{background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.35);color:var(--accent3)}
+#toast.error{background:rgba(248,113,113,0.14);border:1px solid rgba(248,113,113,0.35);color:#f87171}
+#toast.info{background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.3);color:var(--accent)}
+@media(max-width:600px){
+  .phase-nav{flex-direction:column}
+  .phase-btn{flex-direction:row;gap:12px;justify-content:flex-start;border-right:none;border-bottom:1px solid var(--border)}
+  .phase-btn:last-child{border-bottom:none}
+  .form-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div style="font-family:'Syne',sans-serif;font-size:1.75rem;font-weight:800;background:linear-gradient(135deg,#38bdf8,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">QR Doubt System</div>
+  <div class="loader-bar"><div class="loader-fill" id="lf"></div></div>
+  <div class="loader-text" id="lt">Initializing DTI Prototype...</div>
+</div>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="particles-canvas"></canvas>
+<button id="btt" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Back to top"><svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg></button>
+<div id="toast"></div>
+
+<nav>
+  <a href="#" class="nav-brand"><div class="nav-icon">QR</div>Anonymous Doubt System</a>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="#problem" class="nav-lnk">Problem</a></li>
+    <li><a href="#empathy" class="nav-lnk">Empathy &amp; Define</a></li>
+    <li><a href="#ideate" class="nav-lnk">Ideate &amp; SCAMPER</a></li>
+    <li><a href="#process" class="nav-lnk">DTI Phases</a></li>
+    <li><a href="#solution" class="nav-lnk">Solution</a></li>
+    <li><a href="#demo" class="nav-lnk">Live Demo</a></li>
+    <li><a href="#team" class="nav-lnk">Team</a></li>
+  </ul>
+  <div class="nav-pill">DTI · CSE · VVITU</div>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#problem" class="mm-lnk">Problem</a>
+  <a href="#empathy" class="mm-lnk">Empathy &amp; Define</a>
+  <a href="#ideate" class="mm-lnk">Ideate &amp; SCAMPER</a>
+  <a href="#process" class="mm-lnk">Design Process</a>
+  <a href="#solution" class="mm-lnk">Solution &amp; Journey</a>
+  <a href="#demo" class="mm-lnk">Live Demo</a>
+  <a href="#results" class="mm-lnk">Test Results</a>
+  <a href="#team" class="mm-lnk">Team</a>
+</div>
+
+<!-- HERO -->
+<div id="hero">
+  <div class="hero-badge"><div class="hero-dot"></div>Design Thinking &amp; Innovation · CSE · VVITU Nambur</div>
+  <h1 class="hero-title">QR-Based Classroom<br><span class="grad">Anonymous Doubt System</span></h1>
+  <p class="hero-sub">A psychologically safe, zero-friction platform turning classroom silence into real-time student engagement — letting every student ask freely and every teacher understand clearly.</p>
+  <div class="flow-ribbon">
+    <div class="flow-chip"><span>01</span>Empathy</div>
+    <div class="flow-chip"><span>02</span>Define</div>
+    <div class="flow-chip"><span>03</span>Ideate</div>
+    <div class="flow-chip"><span>04</span>Prioritisation</div>
+    <div class="flow-chip"><span>05</span>Prototype</div>
+    <div class="flow-chip"><span>06</span>Test &amp; Implement</div>
+  </div>
+  <div class="hero-ctas">
+    <a href="#demo" class="btn-p">Try Live System Demo</a>
+    <a href="#ideate" class="btn-g">Explore Crazy Eights &amp; SCAMPER</a>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-num counter" data-target="4" data-suffix="×">0</div><div class="stat-lbl">More Doubts Asked</div></div>
+    <div class="stat-box"><div class="stat-num counter" data-target="81" data-suffix="%">0</div><div class="stat-lbl">Prefer Anonymity</div></div>
+    <div class="stat-box"><div class="stat-num counter" data-target="72" data-suffix="%">0</div><div class="stat-lbl">Hesitate in Class</div></div>
+    <div class="stat-box"><div class="stat-num counter" data-target="300" data-suffix="%">0</div><div class="stat-lbl">Wizard-of-Oz Lift</div></div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- CHAPTER 1: PROBLEM STATEMENT -->
+<section class="page-section" id="problem">
+  <div class="reveal">
+    <div class="sec-tag">01 / Define the Challenge · Problem Statement</div>
+    <h2 class="sec-h">Silence Is Hiding the<br>Real Learning Problem</h2>
+    <p class="sec-sub">Students in classroom environments are unable to express their doubts freely due to fear of judgement and lack of anonymous communication channels, resulting in hidden confusion and reduced learning effectiveness.</p>
+  </div>
+  <div class="prob-grid">
+    <div class="prob-card reveal"><div class="prob-icon-box p1">😰</div><h3>Fear of Negative Evaluation</h3><p>Students worry about sounding "dumb" in front of peers, being laughed at, or interrupting the flow of the lecture.</p></div>
+    <div class="prob-card reveal"><div class="prob-icon-box p2">🤐</div><h3>Silence as a Defence Mechanism</h3><p>Teachers interpret classroom silence as full mastery, when in reality silence acts as a shield against social embarrassment.</p></div>
+    <div class="prob-card reveal"><div class="prob-icon-box p3">🧠</div><h3>Social Anxiety &amp; Comparison</h3><p>A small group of confident learners dominates discussions while introverted students suppress doubts to protect their self-image.</p></div>
+    <div class="prob-card reveal"><div class="prob-icon-box p4">📉</div><h3>Compounding Learning Gaps</h3><p>Unresolved doubts accumulate across lectures, leading to lower exam scores, delayed realization of mistakes, and academic stress.</p></div>
+  </div>
+  <div class="context-strip reveal">
+    <div class="ctx-card"><h4 style="color:var(--accent4)">The Usual Classroom</h4><p>Public hand-raising or waiting until after class blocks participation due to peer judgement and interruption anxiety.</p></div>
+    <div class="ctx-card"><h4 style="color:var(--accent)">For Students</h4><p>Need a psychologically safe, zero-login channel to ask questions freely without identity exposure.</p></div>
+    <div class="ctx-card"><h4 style="color:var(--accent3)">For Teachers</h4><p>Need live visibility into hidden confusion and recurring misconceptions to adapt lectures in real time.</p></div>
+  </div>
+  <div class="quote-box reveal">
+    <p>"When a teacher asks 'Does anyone have any doubts?', the classroom often remains silent — not because students understand, but because they don't feel psychologically safe enough to admit they don't."</p>
+    <cite>— Classroom Observation &amp; Educational Psychology Review, DTI Project Report</cite>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- EMPATHY & DEFINE -->
+<section class="page-section" id="empathy">
+  <div class="reveal">
+    <div class="sec-tag">02 / Empathy Research, Mapping &amp; Define Phase</div>
+    <h2 class="sec-h">What User Research &amp;<br>Empathy Mapping Revealed</h2>
+    <p class="sec-sub">Quantitative surveys, teacher interviews, direct classroom observations, and empathy mapping uncovered the emotional roots of classroom silence.</p>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card reveal"><div class="big-num counter" data-target="81" data-suffix="%">0</div><p>Prefer anonymity while asking questions</p></div>
+    <div class="stat-card reveal"><div class="big-num counter" data-target="72" data-suffix="%">0</div><p>Students hesitate to ask doubts openly in class</p></div>
+    <div class="stat-card reveal"><div class="big-num counter" data-target="60" data-suffix="%">0</div><p>Hide doubts from peers &amp; leave questions unexpressed</p></div>
+    <div class="stat-card reveal"><div class="big-num counter" data-target="55" data-suffix="%">0</div><p>Believe teachers assume understanding too quickly</p></div>
+  </div>
+
+  <!-- Empathy Map: The Silent Student -->
+  <div style="margin-top:54px" class="reveal">
+    <div class="sec-tag">Empathy Map · "The Silent Student"</div>
+    <h3 style="font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;color:var(--head)">What Students Say, Think, Feel &amp; Do</h3>
+    <div class="empathy-map-grid">
+      <div class="emap-quad">
+        <h4 style="color:var(--accent)">💬 SAYS</h4>
+        <ul>
+          <li>"I don't want to sound dumb."</li>
+          <li>"I'll just ask my friend later."</li>
+          <li>"Does anyone else understand this?"</li>
+        </ul>
+      </div>
+      <div class="emap-quad">
+        <h4 style="color:var(--accent2)">🧠 THINKS</h4>
+        <ul>
+          <li>Am I the only one confused right now?</li>
+          <li>The whole class will judge me if I raise my hand.</li>
+          <li>Maybe it will make sense later on my own.</li>
+        </ul>
+      </div>
+      <div class="emap-quad">
+        <h4 style="color:var(--accent4)">❤️ FEELS</h4>
+        <ul>
+          <li>Anxious about negative peer evaluation.</li>
+          <li>Intimidated by confident peers who dominate class.</li>
+          <li>Helpless when lectures move forward too quickly.</li>
+        </ul>
+      </div>
+      <div class="emap-quad">
+        <h4 style="color:var(--accent3)">🚶 DOES</h4>
+        <ul>
+          <li>Avoids eye contact with teachers when questions are invited.</li>
+          <li>Pretends to write lecture notes to stay unnoticed.</li>
+          <li>Whispers doubts privately to friends instead of asking.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Needs Synthesis: Pains & Desired Gains -->
+  <div style="margin-top:54px" class="reveal">
+    <div class="sec-tag">User Needs Synthesis</div>
+    <h3 style="font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;color:var(--head)">Classroom Pains vs. Desired Gains</h3>
+    <div class="pg-grid">
+      <div class="pg-box pains">
+        <h4>⚠️ Key Classroom Pains</h4>
+        <div class="pg-item"><strong>Hidden Confusion:</strong> Unresolved doubts create compounding exam gaps.</div>
+        <div class="pg-item"><strong>Social Anxiety:</strong> Fear of looking weak or unprepared publicly.</div>
+        <div class="pg-item"><strong>Teacher Blindspot:</strong> Classroom silence misread as full mastery.</div>
+        <div class="pg-item"><strong>Delayed Feedback:</strong> No structured live channel during lectures.</div>
+      </div>
+      <div class="pg-box gains">
+        <h4>✅ Desired Gains</h4>
+        <div class="pg-item"><strong>Psychological Safety:</strong> Ask anything without identity exposure.</div>
+        <div class="pg-item"><strong>Inclusive Voice:</strong> Equal participation for shy and introverted students.</div>
+        <div class="pg-item"><strong>Live Visibility:</strong> Teachers spot misconceptions immediately.</div>
+        <div class="pg-item"><strong>Shared Clarity:</strong> Peer upvoting surfaces common doubts without clutter.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Personas -->
+  <div style="margin-top:54px" class="reveal">
+    <div class="sec-tag">Target Personas &amp; POV Statements</div>
+    <h3 style="font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;color:var(--head)">Who We Designed For</h3>
+    <div class="persona-tabs">
+      <button class="ptab active" onclick="showPersona('p1',this)">😶 Introverted Student</button>
+      <button class="ptab" onclick="showPersona('p2',this)">🤔 Average Student</button>
+      <button class="ptab" onclick="showPersona('p3',this)">👩‍🏫 Teacher / Instructor</button>
+    </div>
+    <div id="p1" class="persona-content active">
+      <div class="persona-header"><div class="persona-av" style="background:linear-gradient(135deg,#38bdf8,#818cf8)">IS</div><div><div class="persona-name">Persona 1: The Introverted Student</div><div class="persona-role">POV: Needs a safe, anonymous way to ask doubts because speaking publicly causes anxiety</div></div></div>
+      <div class="persona-tags"><span class="ptag red">Fear of judgement</span><span class="ptag red">Public speaking anxiety</span><span class="ptag green">Needs strict anonymity</span><span class="ptag blue">High curiosity</span></div>
+      <p>Hesitates to speak in public settings and fears embarrassment or being labelled "slow". Chooses silence to protect self-image despite having genuine conceptual questions. Needs a zero-login, private channel to submit doubts without social risk.</p>
+    </div>
+    <div id="p2" class="persona-content">
+      <div class="persona-header"><div class="persona-av" style="background:linear-gradient(135deg,#818cf8,#34d399)">AS</div><div><div class="persona-name">Persona 2: The Average Student</div><div class="persona-role">POV: Understands partially but avoids asking questions to not appear less capable</div></div></div>
+      <div class="persona-tags"><span class="ptag red">Peer comparison pressure</span><span class="ptag green">Needs quick clarification</span><span class="ptag blue">Upvotes shared doubts</span></div>
+      <p>Grasps most lecture topics but needs occasional clarification on edge cases or exam problems. Benefits directly from anonymous peer upvoting — validating that others share the exact same confusion without having to type a duplicate question.</p>
+    </div>
+    <div id="p3" class="persona-content">
+      <div class="persona-header"><div class="persona-av" style="background:linear-gradient(135deg,#fb923c,#f43f5e)">T</div><div><div class="persona-name">Persona 3: The Course Teacher</div><div class="persona-role">POV: Needs live visibility into hidden student confusion to adapt lectures effectively</div></div></div>
+      <div class="persona-tags"><span class="ptag red">Silence misread as mastery</span><span class="ptag green">Real-time doubt queue</span><span class="ptag blue">Automated FAQ archive</span></div>
+      <p>Wants active classroom engagement but receives silence when inviting verbal questions. With the QR dashboard, teachers view categorized, prioritized questions in real time and turn resolved answers into a permanent revision FAQ.</p>
+    </div>
+  </div>
+
+  <!-- How Might We & Problem Tree -->
+  <div style="margin-top:54px" class="reveal">
+    <div class="sec-tag">Define Phase · Opportunity Framing</div>
+    <h3 style="font-family:'Syne',sans-serif;font-size:1.35rem;font-weight:800;color:var(--head)">How Might We Turn Hesitation Into Participation?</h3>
+    <div class="hmw-grid">
+      <div class="hmw-card"><div class="hmw-num">HMW 01</div><p>How might we enable students to raise doubts without fear of judgement?</p></div>
+      <div class="hmw-card"><div class="hmw-num">HMW 02</div><p>How might we create a system that ensures complete anonymity in classrooms?</p></div>
+      <div class="hmw-card"><div class="hmw-num">HMW 03</div><p>How might we provide teachers with real-time visibility of student confusion?</p></div>
+      <div class="hmw-card"><div class="hmw-num">HMW 04</div><p>How might we encourage participation from shy and introverted students?</p></div>
+      <div class="hmw-card"><div class="hmw-num">HMW 05</div><p>How might we make doubt submission simple and accessible during lectures?</p></div>
+      <div class="hmw-card"><div class="hmw-num">HMW 06</div><p>How might we reduce the gap between student understanding and teacher perception?</p></div>
+    </div>
+
+    <div class="tree-grid">
+      <div class="tree-col">
+        <h4 style="color:var(--accent4)">🌱 Root Causes (Roots)</h4>
+        <ul>
+          <li>Fear of sounding "dumb" or being judged by peers</li>
+          <li>Social comparison pressure when confident peers dominate</li>
+          <li>Teacher misinterpretation of classroom silence</li>
+          <li>Lack of anonymous channels (hand-raise, WhatsApp &amp; LMS expose identity)</li>
+        </ul>
+      </div>
+      <div class="tree-col" style="border-color:rgba(56,189,248,0.35)">
+        <h4 style="color:var(--accent)">🌳 Core Problem (Trunk)</h4>
+        <ul>
+          <li>Students are unable to express doubts freely due to fear of judgement and lack of anonymous communication channels, resulting in hidden confusion and reduced learning effectiveness.</li>
+        </ul>
+      </div>
+      <div class="tree-col">
+        <h4 style="color:var(--danger)">🍂 Downstream Effects (Branches)</h4>
+        <ul>
+          <li>Incomplete conceptual understanding &amp; exam gaps</li>
+          <li>Reduced academic confidence and subject disengagement</li>
+          <li>Delayed realization of mistakes until exams</li>
+          <li>Ineffective teaching adjustments during lectures</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- IDEATE: CRAZY EIGHTS, SCAMPER & PRIORITIZATION -->
+<section class="page-section" id="ideate">
+  <div class="reveal">
+    <div class="sec-tag">03 / Ideate &amp; Prioritisation Frameworks</div>
+    <h2 class="sec-h">Crazy Eights, SCAMPER &amp;<br>Effort vs. Impact Matrix</h2>
+    <p class="sec-sub">Over 30 divergent ideas were generated through brainwriting, mind mapping, and Crazy Eights before convergent filtering via SCAMPER and a 2×2 Effort-Impact Matrix.</p>
+  </div>
+
+  <div class="ideate-tabs reveal">
+    <button class="itab active" onclick="showIdeate('id-c8',this)">⚡ Crazy Eights (8 Ideas · 4 Tracks)</button>
+    <button class="itab" onclick="showIdeate('id-scamper',this)">🔄 SCAMPER Refinement</button>
+    <button class="itab" onclick="showIdeate('id-matrix',this)">📊 Effort vs. Impact Matrix</button>
+  </div>
+
+  <!-- Tab 1: Crazy Eights -->
+  <div id="id-c8" class="ipanel active reveal">
+    <div class="c8-grid">
+      <div class="c8-card"><div class="c8-track">Track 1 · Student Access</div><h4>1. Classroom QR Scan &amp; Ask</h4><p>Static desk or projected QR opens an instant browser form with zero login or app download required, removing public hand-raising anxiety.</p></div>
+      <div class="c8-card"><div class="c8-track">Track 1 · Student Access</div><h4>2. One-Tap Category Selector</h4><p>Tag doubts as Concept, Exam, or Assignment in under two seconds so teachers immediately spot urgent lecture blockers.</p></div>
+      <div class="c8-card"><div class="c8-track">Track 2 · Live Classroom Flow</div><h4>3. Peer Doubt Upvoting</h4><p>Boost existing questions anonymously to eliminate duplicate clutter and prove to hesitant students that peers share identical confusion.</p></div>
+      <div class="c8-card"><div class="c8-track">Track 2 · Live Classroom Flow</div><h4>4. Live Teacher Queue</h4><p>Real-time stream of incoming doubts with Pending/Answered controls that preserves uninterrupted lecture delivery.</p></div>
+      <div class="c8-card"><div class="c8-track">Track 3 · Continuous Learning</div><h4>5. Automated Answered FAQ</h4><p>Resolved doubts archive into a searchable bank, creating an instant exam revision guide and preventing repeat explanations.</p></div>
+      <div class="c8-card"><div class="c8-track">Track 3 · Continuous Learning</div><h4>6. 24/7 After-Class Portal</h4><p>Keeps the QR link active beyond class hours to support evening self-study reflection and deeper conceptual follow-up questions.</p></div>
+      <div class="c8-card"><div class="c8-track">Track 4 · Feedback Loop</div><h4>7. Identity-Shielded Replies</h4><p>Public teacher replies without exposing askers ensure complete end-to-end psychological safety so the whole class benefits.</p></div>
+      <div class="c8-card"><div class="c8-track">Track 4 · Feedback Loop</div><h4>8. Topic Confusion Pulse</h4><p>Clusters similar doubts by syllabus topic to reveal cohort-wide weak spots and guide targeted review in the next lecture.</p></div>
+    </div>
+  </div>
+
+  <!-- Tab 2: SCAMPER -->
+  <div id="id-scamper" class="ipanel">
+    <div class="table-wrap">
+      <table class="comp-table">
+        <thead><tr><th>SCAMPER Lens</th><th>Classroom Application</th></tr></thead>
+        <tbody>
+          <tr><td><strong style="color:var(--accent)">S — Substitute</strong></td><td>Replace verbal questioning and public hand-raising with anonymous digital submission.</td></tr>
+          <tr><td><strong style="color:var(--accent2)">C — Combine</strong></td><td>Integrate QR access, doubt submission, peer upvoting, and an automated FAQ bank in one workflow.</td></tr>
+          <tr><td><strong style="color:var(--accent3)">A — Adapt</strong></td><td>Adapt accessible tools like Google Forms, Sheets, and lightweight web dashboards for live classroom use.</td></tr>
+          <tr><td><strong style="color:var(--accent4)">M — Modify</strong></td><td>Add teacher live response status (Pending/Answered), topic tags, and priority sorting.</td></tr>
+          <tr><td><strong style="color:var(--accent)">P — Put to Use</strong></td><td>Leverage smartphones already carried by students in class — zero extra hardware needed.</td></tr>
+          <tr><td><strong style="color:var(--accent2)">E — Eliminate</strong></td><td>Remove login friction, email/ID tracking, app installation, and social anxiety.</td></tr>
+          <tr><td><strong style="color:var(--accent3)">R — Rearrange</strong></td><td>Enable doubts to be asked anytime — both live during lectures and asynchronously after class.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tab 3: Effort vs Impact -->
+  <div id="id-matrix" class="ipanel">
+    <div class="matrix-2x2">
+      <div class="m-quad" style="border-top:3px solid var(--accent3)">
+        <h4 style="color:var(--accent3)">🚀 High Impact · Low Effort (Quick Wins)</h4>
+        <ul>
+          <li>✓ Classroom QR Code + Anonymous Form</li>
+          <li>✓ Topic Categorization (Concept / Exam / Assignment)</li>
+          <li>✓ Teacher Live Response Sheet &amp; Queue</li>
+          <li>✓ Peer Upvoting &amp; Automated FAQ Bank</li>
+        </ul>
+      </div>
+      <div class="m-quad" style="border-top:3px solid var(--accent)">
+        <h4 style="color:var(--accent)">🎯 High Impact · High Effort (Strategic)</h4>
+        <ul>
+          <li>◆ AI-Assisted Doubt Suggestions &amp; Auto-FAQ</li>
+          <li>◆ University LMS Integration (Moodle / Portals)</li>
+        </ul>
+      </div>
+      <div class="m-quad" style="border-top:3px solid var(--accent2)">
+        <h4 style="color:var(--accent2)">📌 Low Impact · Low Effort (Fill-Ins)</h4>
+        <ul>
+          <li>• Classroom Awareness Posters ("Scan &amp; Ask")</li>
+          <li>• Answered / Pending Status Badges</li>
+        </ul>
+      </div>
+      <div class="m-quad" style="border-top:3px solid var(--accent4)">
+        <h4 style="color:var(--accent4)">⏸️ Low Impact · High Effort (Defer)</h4>
+        <ul>
+          <li>✕ Hardware Classroom Kiosks</li>
+          <li>✕ Standalone Native Mobile App</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- DESIGN THINKING 6 PHASES -->
+<section class="page-section" id="process">
+  <div class="reveal">
+    <div class="sec-tag">04 / Design Thinking Methodology</div>
+    <h2 class="sec-h">Six Phases of Human-Centred<br>Problem Solving</h2>
+    <p class="sec-sub">Explore how insights evolved from initial classroom empathy through Wizard-of-Oz prototyping to a 6-week deployment plan.</p>
+  </div>
+  <div class="reveal">
+    <div class="phase-nav">
+      <button class="phase-btn active" onclick="showPhase(0,this)"><div class="ph-icon">🫂</div>1. Empathize</button>
+      <button class="phase-btn" onclick="showPhase(1,this)"><div class="ph-icon">🎯</div>2. Define</button>
+      <button class="phase-btn" onclick="showPhase(2,this)"><div class="ph-icon">💡</div>3. Ideate</button>
+      <button class="phase-btn" onclick="showPhase(3,this)"><div class="ph-icon">🔧</div>4. Prototype</button>
+      <button class="phase-btn" onclick="showPhase(4,this)"><div class="ph-icon">🧪</div>5. Test</button>
+      <button class="phase-btn" onclick="showPhase(5,this)"><div class="ph-icon">🚀</div>6. Implement</button>
+    </div>
+    <div id="ph0" class="phase-panel active"><div class="phase-meta">Phase 01 · Empathize</div><h3>Understanding Users at the Deepest Level</h3><p>Collected real-world behavioural data using student surveys, faculty interviews, classroom observations, stakeholder mapping, and "The Silent Student" empathy map.</p><div class="phase-points"><div class="pp"><div class="pp-dot" style="background:var(--accent)"></div>81% prefer anonymity; 72% hesitate to ask doubts openly</div><div class="pp"><div class="pp-dot" style="background:var(--accent2)"></div>Stakeholder Power/Interest Matrix aligned teachers &amp; students</div><div class="pp"><div class="pp-dot" style="background:var(--accent3)"></div>Observation: confident minority dominates; shy majority stays silent</div><div class="pp"><div class="pp-dot" style="background:var(--accent4)"></div>Root barrier identified as psychological safety, not curiosity</div></div></div>
+    <div id="ph1" class="phase-panel"><div class="phase-meta">Phase 02 · Define</div><h3>Crystallising POVs, HMWs &amp; Problem Trees</h3><p>Synthesized empathy findings into 3 persona POV statements, 6 "How Might We?" prompts, a 4-stage Journey Map, and a Root-Cause Problem Tree.</p><div class="phase-points"><div class="pp"><div class="pp-dot" style="background:var(--accent)"></div>Core problem: lack of anonymous channels causes hidden confusion</div><div class="pp"><div class="pp-dot" style="background:var(--accent2)"></div>6 HMW questions framed opportunities without restricting design</div><div class="pp"><div class="pp-dot" style="background:var(--accent3)"></div>Functional, Non-Functional &amp; UX requirements specified</div><div class="pp"><div class="pp-dot" style="background:var(--accent4)"></div>4-stage Journey Map: Discover → Scan → Access → Use</div></div></div>
+    <div id="ph2" class="phase-panel"><div class="phase-meta">Phase 03 · Ideate</div><h3>Divergent Brainstorming &amp; Convergent Selection</h3><p>Generated 30+ ideas via individual brainwriting, mind mapping, and Crazy Eights, then evaluated concepts in an Idea Selection Matrix (QR System scored 9/10).</p><div class="phase-points"><div class="pp"><div class="pp-dot" style="background:var(--accent)"></div>QR-Based System scored 9/10 vs App (6/10) &amp; LMS (5/10)</div><div class="pp"><div class="pp-dot" style="background:var(--accent2)"></div>SCAMPER eliminated logins and combined upvoting + FAQ bank</div><div class="pp"><div class="pp-dot" style="background:var(--accent3)"></div>Effort-Impact Matrix prioritized zero-login QR &amp; live queue</div><div class="pp"><div class="pp-dot" style="background:var(--accent4)"></div>4-panel Storyboard validated end-to-end classroom flow</div></div></div>
+    <div id="ph3" class="phase-panel"><div class="phase-meta">Phase 04 · Prototype</div><h3>Paper Simulation → Wizard of Oz → Functional Prototype</h3><p>Iterated across three fidelity levels to test comfort and usability before engineering complexity.</p><div class="phase-points"><div class="pp"><div class="pp-dot" style="background:var(--accent)"></div>Paper Prototype: validated clean layout &amp; anonymity reassurance</div><div class="pp"><div class="pp-dot" style="background:var(--accent2)"></div>Wizard of Oz Simulation: ~300% increase in doubts vs verbal</div><div class="pp"><div class="pp-dot" style="background:var(--accent3)"></div>Functional Prototype: QR + Forms + Live Teacher Dashboard</div><div class="pp"><div class="pp-dot" style="background:var(--accent4)"></div>Key finding: zero-login simplicity directly drives adoption</div></div></div>
+    <div id="ph4" class="phase-panel"><div class="phase-meta">Phase 05 · Test</div><h3>Validating Across Three Classroom Scenarios</h3><p>Evaluated via Usability Testing, Post-Usage Surveys, Classroom Observation, and Conceptual Eye-Tracking analysis.</p><div class="phase-points"><div class="pp"><div class="pp-dot" style="background:var(--accent)"></div>Scenario A (During Lecture): up to 4× more questions submitted</div><div class="pp"><div class="pp-dot" style="background:var(--accent2)"></div>Scenario B (After Lecture): deeper, conceptual self-study doubts</div><div class="pp"><div class="pp-dot" style="background:var(--accent3)"></div>Scenario C (Teacher Analytics): spotted weak areas &amp; adapted teaching</div><div class="pp"><div class="pp-dot" style="background:var(--accent4)"></div>Limitations noted: internet reliance, moderation &amp; long-term tracking</div></div></div>
+    <div id="ph5" class="phase-panel"><div class="phase-meta">Phase 06 · Implement</div><h3>6-Week Classroom Rollout &amp; Mitigation Plan</h3><p>Structured deployment roadmap addressing adoption barriers, moderation, teacher workload, and technical reliability.</p><div class="phase-points"><div class="pp"><div class="pp-dot" style="background:var(--accent)"></div>Week 1: Awareness posters ("Scan &amp; Ask") + 30-sec live demo</div><div class="pp"><div class="pp-dot" style="background:var(--accent2)"></div>Weeks 2–3: Pilot testing + teacher moderation &amp; category filtering</div><div class="pp"><div class="pp-dot" style="background:var(--accent3)"></div>Weeks 4–5: Feedback collection + scheduled response windows</div><div class="pp"><div class="pp-dot" style="background:var(--accent4)"></div>Week 6: Full integration into regular classroom routine</div></div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SOLUTION, JOURNEY & COMPARATIVE ANALYSIS -->
+<section class="page-section" id="solution">
+  <div class="reveal">
+    <div class="sec-tag">05 / The Proposed Solution &amp; Journey Map</div>
+    <h2 class="sec-h">4-Stage User Journey:<br>Discover → Scan → Access → Use</h2>
+    <p class="sec-sub">Designed for zero friction: no app installation, no account creation, and end-to-end psychological safety.</p>
+  </div>
+  <div class="sol-layout">
+    <div class="steps-list reveal">
+      <div class="step-row active" onclick="setStep(this)"><div class="step-n">1</div><div><h4>Stage 1 · Discover (Awareness)</h4><p>Student sees the classroom QR poster ("Scan &amp; Ask Doubts Anonymously") and watches the teacher's 30-second live demo.</p></div></div>
+      <div class="step-row" onclick="setStep(this)"><div class="step-n">2</div><div><h4>Stage 2 · Scan (Zero-Friction Entry)</h4><p>Student scans the desk or projected QR code with their smartphone camera — opening the web interface instantly with zero login.</p></div></div>
+      <div class="step-row" onclick="setStep(this)"><div class="step-n">3</div><div><h4>Stage 3 · Access (Submit or Upvote)</h4><p>Student selects a category (Concept, Exam, Assignment), types their doubt anonymously, or upvotes an existing peer question.</p></div></div>
+      <div class="step-row" onclick="setStep(this)"><div class="step-n">4</div><div><h4>Stage 4 · Use (Live Resolution &amp; FAQ)</h4><p>Teacher views prioritized doubts in real time, clarifies concepts in class or online, and archives answers into the searchable FAQ bank.</p></div></div>
+    </div>
+    <div class="mockup-device reveal">
+      <div class="device-chrome"><div class="d-dot" style="background:#f87171"></div><div class="d-dot" style="background:#fbbf24"></div><div class="d-dot" style="background:#34d399"></div><span class="device-label">Student Mobile Interface Preview</span></div>
+      <div class="phone-frame">
+        <div class="phone-top"><h4>📝 Submit Your Doubt</h4></div>
+        <div class="phone-body">
+          <div class="anon-badge">🔒 Your identity is hidden — ask freely!</div>
+          <div class="p-input" id="phone-preview">Student sees the classroom QR poster ("Scan &amp; Ask Doubts Anonymously") and watches the teacher's 30-second live demo.</div>
+          <div class="p-select"><span>📂 Category: Concept Doubt</span><span style="color:var(--muted)">▾</span></div>
+          <div class="p-submit">Submit Anonymously →</div>
+          <div class="p-footer"><span>Zero Login · Instant Sync</span> · <span style="color:var(--accent3)">Auto-FAQ</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparative Matrix -->
+  <div style="margin-top:60px" class="reveal">
+    <div class="sec-tag">Literature &amp; System Evaluation Matrix</div>
+    <h3 style="font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:800;color:var(--head)">How Our QR System Compares</h3>
+    <div class="table-wrap">
+      <table class="comp-table">
+        <thead><tr><th>System / Concept</th><th>Anonymity</th><th>Real-Time Flow</th><th>Zero-Login Access</th><th>Upvoting &amp; FAQ</th><th>Score</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Traditional Hand-Raise</strong></td><td class="tag-n">✗ None</td><td class="tag-y">✓ Yes</td><td class="tag-y">✓ Yes</td><td class="tag-n">✗ No</td><td style="color:var(--muted)">3 / 10</td></tr>
+          <tr><td><strong>Classroom WhatsApp Groups</strong></td><td class="tag-n">✗ Identity Visible</td><td class="tag-y">✓ Yes</td><td class="tag-y">✓ Yes</td><td class="tag-n">✗ Cluttered</td><td style="color:var(--muted)">4 / 10</td></tr>
+          <tr><td><strong>LMS Add-On / Portals</strong></td><td class="tag-n">✗ Login Required</td><td class="tag-n">✗ Low Immediacy</td><td class="tag-n">✗ Complex</td><td class="tag-y">✓ Partial</td><td style="color:var(--muted)">5 / 10</td></tr>
+          <tr><td><strong>Generic Google Forms</strong></td><td class="tag-y">✓ Partial</td><td class="tag-n">✗ Static</td><td class="tag-y">✓ Link Needed</td><td class="tag-n">✗ No Upvoting</td><td style="color:var(--muted)">5 / 10</td></tr>
+          <tr class="win-row"><td><strong style="color:var(--accent)">🏆 Our QR Anonymous System</strong></td><td class="tag-y">✓ 100% Shielded</td><td class="tag-y">✓ Live Queue</td><td class="tag-y">✓ Instant Scan</td><td class="tag-y">✓ Upvote + FAQ</td><td style="color:var(--accent3);font-weight:800">9 / 10</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════════════════════════════════
+     LIVE INTERACTIVE PROTOTYPE DEMO
+     ══════════════════════════════════════════ -->
+<div class="demo-wrap" id="demo">
+  <div class="demo-header reveal">
+    <div class="sec-tag">Interactive Prototype · Session-Gated Live System</div>
+    <h2 class="sec-h">Live Classroom Doubt &amp; FAQ Demo</h2>
+    <p class="sec-sub" style="margin:0 auto">
+      <strong style="color:var(--accent2)">Teacher</strong> generates a session → shares the <strong style="color:var(--accent2)">5-digit code or QR</strong> →
+      <strong style="color:var(--accent)">Students</strong> join anonymously, submit doubts, <strong>upvote peer questions</strong>, and browse the <strong>Answered FAQ Bank</strong>.
+    </p>
+    <div class="role-toggle">
+      <button class="role-tab t-active" id="rt-teacher" onclick="switchRole('teacher')">👩‍🏫 Teacher Dashboard</button>
+      <button class="role-tab" id="rt-student" onclick="switchRole('student')">🎓 Student View</button>
+    </div>
+  </div>
+
+  <div class="demo-grid reveal">
+    <!-- TEACHER PANEL -->
+    <div class="demo-panel" id="teacher-panel">
+      <div class="panel-hdr teacher-hdr">
+        <span class="role-badge rb-teacher">👩‍🏫 Teacher Dashboard</span>
+        <div class="live-dot-wrap"><div class="live-dot" style="background:var(--accent3)"></div><span style="color:var(--accent3)">Live Queue</span></div>
+      </div>
+      <div class="panel-body">
+        <div id="t-no-session">
+          <div class="session-create-box">
+            <p>Start a classroom session to generate a <strong style="color:var(--accent2)">5-digit access code</strong> and <strong style="color:var(--accent2)">scannable QR code</strong> for students.</p>
+            <button class="btn-gen" onclick="teacherCreateSession()">⚡ Generate New Classroom Session</button>
+          </div>
+          <div class="no-session-feed">
+            <div class="ni">📋</div>
+            <p>No active session yet.<br>Generate a session to open the live doubt queue.</p>
+          </div>
+        </div>
+
+        <div id="t-active-session" style="display:none">
+          <div class="session-code-display">
+            <div class="session-code-label">📡 Session Code — Display on Projector</div>
+            <div class="big-code" id="display-code">-----</div>
+            <div class="code-hint">Students scan the QR below or type this 5-digit code</div>
+          </div>
+          <div class="qr-box">
+            <div class="qr-label">📱 Classroom QR Code</div>
+            <div id="qr-canvas-wrap"></div>
+            <div class="qr-sub">Zero login · Auto-fills session code on scan</div>
+          </div>
+          <div class="session-meta">
+            <div class="smeta-pill"><div class="smeta-n" id="sm-total">0</div><div class="smeta-l">Doubts</div></div>
+            <div class="smeta-pill"><div class="smeta-n" id="sm-pending">0</div><div class="smeta-l">Pending</div></div>
+            <div class="smeta-pill"><div class="smeta-n" id="sm-answered">0</div><div class="smeta-l">Answered</div></div>
+            <div class="smeta-pill"><div class="smeta-n" id="sm-students">0</div><div class="smeta-l">Students</div></div>
+          </div>
+          <div class="t-toolbar">
+            <input class="t-search" id="t-search" type="text" placeholder="🔍 Search doubts..." oninput="renderFeed()"/>
+            <button class="filter-chip on" data-f="all" onclick="setFilter(this)">All</button>
+            <button class="filter-chip" data-f="pending" onclick="setFilter(this)">Pending</button>
+            <button class="filter-chip" data-f="answered" onclick="setFilter(this)">FAQ / Answered</button>
+            <button class="filter-chip" id="sort-btn" onclick="toggleSort()">🔥 Top Upvoted</button>
+          </div>
+          <div class="doubts-feed" id="doubts-feed"></div>
+          <button class="btn-end" onclick="teacherEnd()">🛑 End Session &amp; Clear Data</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDENT PANEL -->
+    <div class="demo-panel" id="student-panel">
+      <div class="panel-hdr student-hdr">
+        <span class="role-badge rb-student">🎓 Student View</span>
+        <div class="live-dot-wrap"><div class="live-dot" style="background:var(--accent)"></div><span style="color:var(--accent)">100% Anonymous</span></div>
+      </div>
+      <div class="panel-body">
+        <div id="s-gate" class="student-gate">
+          <div class="gate-header">
+            <h3>Join Classroom Session</h3>
+            <p>Enter the <strong style="color:var(--accent)">5-digit code</strong> shown by your teacher, or scan the classroom QR code.</p>
+          </div>
+          <div class="digit-label">5-Digit Session Code</div>
+          <div class="code-digit-group" id="digit-group">
+            <input class="code-digit" id="d0" maxlength="1" type="text" inputmode="numeric" autocomplete="off" oninput="dIn(this,0)" onkeydown="dKey(event,0)" onpaste="dPaste(event)"/>
+            <input class="code-digit" id="d1" maxlength="1" type="text" inputmode="numeric" autocomplete="off" oninput="dIn(this,1)" onkeydown="dKey(event,1)" onpaste="dPaste(event)"/>
+            <input class="code-digit" id="d2" maxlength="1" type="text" inputmode="numeric" autocomplete="off" oninput="dIn(this,2)" onkeydown="dKey(event,2)" onpaste="dPaste(event)"/>
+            <input class="code-digit" id="d3" maxlength="1" type="text" inputmode="numeric" autocomplete="off" oninput="dIn(this,3)" onkeydown="dKey(event,3)" onpaste="dPaste(event)"/>
+            <input class="code-digit" id="d4" maxlength="1" type="text" inputmode="numeric" autocomplete="off" oninput="dIn(this,4)" onkeydown="dKey(event,4)" onpaste="dPaste(event)"/>
+          </div>
+          <div class="gate-error" id="gate-err">❌ Invalid or inactive code. Generate a session on the Teacher Dashboard first, then enter its 5-digit code.</div>
+          <button class="btn-join" id="btn-join" onclick="sJoin()" disabled>Join Anonymously →</button>
+          <div class="gate-divider">or scan QR</div>
+          <div class="qr-notice">
+            <div class="qi">📷</div>
+            <p>Scanning the teacher's QR code opens this portal and <strong>auto-fills the session code</strong> immediately — zero login required.</p>
+          </div>
+        </div>
+
+        <div id="s-form" style="display:none" class="student-form-box">
+          <div class="joined-banner">
+            <div class="jb-icon">✅</div>
+            <div class="jb-text">
+              <strong>Connected to Session <span id="joined-code">-----</span></strong>
+              <span>Identity shielded · No name, email, or roll number recorded.</span>
+            </div>
+          </div>
+          <div class="anon-notice">
+            <span>🔒</span>
+            <p>Your identity is completely hidden — ask freely or upvote shared doubts below!</p>
+          </div>
+          <div class="form-field">
+            <label>Your Doubt *</label>
+            <textarea id="s-doubt" placeholder="e.g. Could you re-explain how SCAMPER eliminates login friction in classrooms?" maxlength="500" oninput="updateChar()"></textarea>
+          </div>
+          <div class="char-bar-wrap">
+            <div class="char-bar-bg"><div class="char-bar-fill" id="char-fill" style="width:0%"></div></div>
+            <span class="char-lbl" id="char-lbl">0 / 500</span>
+          </div>
+          <div class="form-row">
+            <div class="form-field" style="margin:0">
+              <label>Category</label>
+              <select id="s-cat">
+                <option value="concept">📘 Concept Doubt</option>
+                <option value="exam">📝 Exam Related</option>
+                <option value="assignment">📌 Assignment</option>
+                <option value="general">💬 General</option>
+              </select>
+            </div>
+            <div class="form-field" style="margin:0">
+              <label>Subject / Topic</label>
+              <select id="s-subj">
+                <option value="Design Thinking (DTI)">Design Thinking (DTI)</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Data Structures">Data Structures</option>
+                <option value="Operating Systems">Operating Systems</option>
+                <option value="Python">Python</option>
+              </select>
+            </div>
+          </div>
+          <button class="submit-btn" id="s-btn" onclick="sSubmit()">
+            <span id="s-btn-txt">Submit Anonymously →</span>
+            <div class="spinner" id="s-spin"></div>
+          </button>
+          <div class="success-flash" id="s-ok"><p>✅ Doubt submitted anonymously! Appeared in Teacher's Live Queue.</p></div>
+          <button class="btn-leave" onclick="sLeave()">← Leave Session</button>
+
+          <!-- Student Live Feed: Upvote Class Doubts or View Answered FAQ -->
+          <div class="s-subtabs">
+            <button class="s-subtab active" id="stab-all" onclick="setStudentTab('all',this)">🔥 Live Class Doubts &amp; Upvote</button>
+            <button class="s-subtab" id="stab-faq" onclick="setStudentTab('faq',this)">📚 Answered FAQ Bank</button>
+          </div>
+          <div id="student-feed" style="max-height:280px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- TEST PHASE RESULTS -->
+<section class="page-section" id="results">
+  <div class="reveal">
+    <div class="sec-tag">06 / Test Phase Validation &amp; Impact</div>
+    <h2 class="sec-h">Measurable Impact Across<br>Classroom Scenarios</h2>
+    <p class="sec-sub">Tested during live lectures, post-lecture reflection windows, and teacher analytics reviews.</p>
+  </div>
+  <div class="res-grid">
+    <div class="res-card reveal"><span class="res-icon">📈</span><h3>Up to 4× More Questions</h3><p>Scenario A (During Lecture) produced up to 4× higher question volume without interrupting teaching flow.</p></div>
+    <div class="res-card reveal"><span class="res-icon">🙋</span><h3>Silent Learners Engaged</h3><p>Introverted and shy students asked questions openly once identity exposure was eliminated.</p></div>
+    <div class="res-card reveal"><span class="res-icon">💡</span><h3>Deeper Conceptual Doubts</h3><p>Scenario B (After Lecture) enabled evening reflection, yielding thoughtful, exam-relevant questions.</p></div>
+    <div class="res-card reveal"><span class="res-icon">🎯</span><h3>Adaptive Teaching</h3><p>Scenario C (Teacher Analytics) helped instructors spot cohort-wide misconceptions and adjust subsequent lectures.</p></div>
+  </div>
+  <div class="quote-box reveal">
+    <p>"I finally asked what I always wanted to." &nbsp;·&nbsp; "I don't feel judged now." &nbsp;·&nbsp; "I understood better because many had the same doubt." &nbsp;·&nbsp; "I can see what students really struggle with — this changes how I teach."</p>
+    <cite>— Verified Student &amp; Teacher Feedback, DTI Test Phase</cite>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- FUTURE SCOPE -->
+<section class="page-section" id="future">
+  <div class="reveal">
+    <div class="sec-tag">07 / Future Enhancements &amp; Institutional Scale</div>
+    <h2 class="sec-h">Roadmap Beyond the Classroom</h2>
+    <p class="sec-sub">Planned evolutions from Chapter 11 of the DTI Report to expand accessibility, intelligence, and university-wide adoption.</p>
+  </div>
+  <div class="future-grid">
+    <div class="fut-item reveal"><div class="fut-dot"></div><div><h4>AI-Assisted Doubt Resolution</h4><p>ML models cluster similar questions and auto-suggest verified answers from past FAQs for teacher approval.</p></div></div>
+    <div class="fut-item reveal"><div class="fut-dot"></div><div><h4>Voice-Based Doubt Input</h4><p>Speech-to-text submission supporting learners less comfortable typing and improving accessibility.</p></div></div>
+    <div class="fut-item reveal"><div class="fut-dot"></div><div><h4>Topic Confusion Analytics</h4><p>Syllabus-level confusion heatmaps, participation trends, and cohort weak-spot tracking.</p></div></div>
+    <div class="fut-item reveal"><div class="fut-dot"></div><div><h4>University LMS Integration</h4><p>Seamless sync with Moodle and institutional portals while preserving strict student anonymity.</p></div></div>
+    <div class="fut-item reveal"><div class="fut-dot"></div><div><h4>Anonymous Gamification</h4><p>Session participation badges and helpful-question milestones without exposing student identity.</p></div></div>
+    <div class="fut-item reveal"><div class="fut-dot"></div><div><h4>Offline &amp; Low-Data Mode</h4><p>Local caching with background sync and SMS fallback for low-connectivity environments.</p></div></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PROJECT TEAM -->
+<section class="page-section" id="team">
+  <div class="reveal">
+    <div class="sec-tag">08 / Project Team &amp; Academic Guidance</div>
+    <h2 class="sec-h">Design Thinking &amp; Innovation Team</h2>
+    <p class="sec-sub">Department of Computer Science &amp; Engineering (CSE) · CSE 10 · Vasireddy Venkatadri International Technological University (VVITU), Nambur.</p>
+  </div>
+  <div class="team-grid">
+    <div class="tm-card reveal"><div class="tm-av" style="background:linear-gradient(135deg,#38bdf8,#818cf8)">SL</div><h4>SINGAREDDY LAKSHMA REDDY</h4><span class="tm-role">Computer Science &amp; Engineering · CSE 10</span><div class="tm-id">2026DCSBT10676</div></div>
+    <div class="tm-card reveal"><div class="tm-av" style="background:linear-gradient(135deg,#818cf8,#34d399)">SD</div><h4>SIRIGINETI DEEPIKA NAGA SRI</h4><span class="tm-role">Computer Science &amp; Engineering · CSE 10</span><div class="tm-id">2026DCSBT10677</div></div>
+    <div class="tm-card reveal"><div class="tm-av" style="background:linear-gradient(135deg,#34d399,#38bdf8)">SV</div><h4>SIRIVELLA VENKATA REDDY</h4><span class="tm-role">Computer Science &amp; Engineering · CSE 10</span><div class="tm-id">2026DCSBT10678</div></div>
+    <div class="tm-card reveal"><div class="tm-av" style="background:linear-gradient(135deg,#fb923c,#f43f5e)">ST</div><h4>SOLLAPUR TARUN VARDHAN REDDY</h4><span class="tm-role">Computer Science &amp; Engineering · CSE 10</span><div class="tm-id">2026DCSBT10679</div></div>
+  </div>
+  <div class="guide-box reveal">
+    <div class="guide-item"><div class="g-lbl" style="color:var(--accent)">Project Guide</div><div class="g-name">Ram Kumar</div><div class="g-role">Faculty Guide, Dept. of CSE · VVITU</div></div>
+    <div class="guide-item"><div class="g-lbl" style="color:var(--accent2)">Head of Department</div><div class="g-name">Dr. Mantri Venkata Raghu Ram</div><div class="g-role">HOD, Computer Science &amp; Engineering (CSE)</div></div>
+    <div class="guide-item"><div class="g-lbl" style="color:var(--accent3)">Institution</div><div class="g-name">Vasireddy Venkatadri International Technological University (VVITU)</div><div class="g-role">Nambur · Department of CSE</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-logo">QR-Based Classroom Anonymous Doubt Submission &amp; Teacher Response System</div>
+  <p>Design Thinking &amp; Innovation (DTI) · Dept. of CSE · VVITU Nambur</p>
+  <p>Project Guide: Ram Kumar · HOD: Dr. Mantri Venkata Raghu Ram</p>
+  <div class="foot-quote">"When students feel psychologically safe, silence turns into curiosity." · Vasireddy Venkatadri International Technological University (VVITU)</div>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════
+   LIVE DEMO STATE (localStorage shared store)
+   ═══════════════════════════════════════════ */
+const SK='qrds_s', DK='qrds_d', STK='qrds_st', VK='qrds_voted';
+let tFilter='all', sortByVotes=false, openAns={}, joined=false, sTab='all';
+let lastTeacherSnap='', lastStudentSnap='';
+const seenIds = new Set();
+
+const gS  = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch { return null; } };
+const sS  = v  => localStorage.setItem(SK, JSON.stringify(v));
+const clr = () => [SK, DK, STK, VK].forEach(k => localStorage.removeItem(k));
+const gD  = () => { try { return JSON.parse(localStorage.getItem(DK)) || []; } catch { return []; } };
+const sD  = a  => localStorage.setItem(DK, JSON.stringify(a));
+const gV  = () => { try { return JSON.parse(localStorage.getItem(VK)) || {}; } catch { return {}; } };
+const sV  = v  => localStorage.setItem(VK, JSON.stringify(v));
+const gSt = () => parseInt(localStorage.getItem(STK) || '0', 10);
+const iSt = () => localStorage.setItem(STK, gSt() + 1);
+const dSt = () => localStorage.setItem(STK, Math.max(0, gSt() - 1));
+const ago = ts => { const m = Math.floor((Date.now() - ts) / 60000); return m < 1 ? 'just now' : m < 60 ? m + 'm ago' : Math.floor(m / 60) + 'h ago'; };
+const esc = t  => { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
+const g5  = () => String(Math.floor(10000 + Math.random() * 90000));
+
+function getDoubtSignature(ds, vm, extra = '') {
+  return extra + '|' + ds.map(d =>
+    `${d.id}:${d.upvotes}:${d.status}:${d.answer || ''}:${d.text}`
+  ).join('||') + '|v:' + JSON.stringify(vm);
+}
+
+function teacherCreateSession() {
+  const c = g5();
+  sS({ code: c, ts: Date.now() });
+  sD([
+    { id: 'seed1', text: 'How does the QR system guarantee that my email or IP is not logged when I submit?', cat: 'concept', subj: 'Design Thinking (DTI)', upvotes: 4, ts: Date.now() - 120000, status: 'answered', answer: 'No login, cookies, or user identifiers are collected. Submissions only store the question text, category, and timestamp.' },
+    { id: 'seed2', text: 'Can you clarify the difference between Paper Prototyping and Wizard of Oz testing for the exam?', cat: 'exam', subj: 'Design Thinking (DTI)', upvotes: 6, ts: Date.now() - 45000, status: 'pending', answer: '' }
+  ]);
+  localStorage.setItem(STK, '0');
+  sV({});
+  openAns = {};
+  lastTeacherSnap = '';
+  lastStudentSnap = '';
+  seenIds.clear();
+  showActive(c);
+  showToast('✅ Session ' + c + ' created — share the 5-digit code or QR!', 'success');
+}
+
+function showActive(code) {
+  document.getElementById('t-no-session').style.display = 'none';
+  document.getElementById('t-active-session').style.display = 'block';
+  document.getElementById('display-code').textContent = code.split('').join(' ');
+  const w = document.getElementById('qr-canvas-wrap');
+  w.innerHTML = '';
+  const baseUrl = window.location.origin + window.location.pathname;
+  const qrUrl = (baseUrl.startsWith('null') || window.location.protocol === 'file:')
+    ? window.location.href.split('?')[0].split('#')[0] + '?code=' + code + '#demo'
+    : baseUrl + '?code=' + code + '#demo';
+  if (typeof QRCode !== 'undefined') {
+    new QRCode(w, { text: qrUrl, width: 145, height: 145, colorDark: '#0d1425', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.H });
+  } else {
+    w.innerHTML = '<div style="padding:16px;font-size:0.78rem;color:var(--muted)">QR library offline — use 5-digit code: <strong style="color:var(--accent)">' + code + '</strong></div>';
+  }
+  renderFeed(true);
+  updateMeta();
+}
+
+function teacherEnd() {
+  if (!confirm('End session and clear all session doubts?')) return;
+  clr();
+  lastTeacherSnap = '';
+  lastStudentSnap = '';
+  seenIds.clear();
+  if (joined) sLeave(true);
+  document.getElementById('t-no-session').style.display = 'block';
+  document.getElementById('t-active-session').style.display = 'none';
+  showToast('Session ended.', 'info');
+}
+
+function toggleSort() {
+  sortByVotes = !sortByVotes;
+  const btn = document.getElementById('sort-btn');
+  btn.classList.toggle('on', sortByVotes);
+  btn.textContent = sortByVotes ? '🔥 Sorted: Top Upvoted' : '🔥 Top Upvoted';
+  renderFeed(true);
+}
+
+function isTeacherEditing() {
+  if (Object.values(openAns).some(Boolean)) return true;
+  const active = document.activeElement;
+  if (active && (active.id === 't-search' || (active.id && active.id.startsWith('at-')))) return true;
+  return false;
+}
+
+function renderFeed(force = false) {
+  if (!gS()) return;
+  const q = (document.getElementById('t-search')?.value || '').toLowerCase();
+  let ds = gD();
+  if (tFilter !== 'all') ds = ds.filter(d => d.status === tFilter);
+  if (q) ds = ds.filter(d => d.text.toLowerCase().includes(q) || d.subj.toLowerCase().includes(q));
+  if (sortByVotes) ds = [...ds].sort((a, b) => b.upvotes - a.upvotes);
+
+  const feed = document.getElementById('doubts-feed');
+  if (!feed) return;
+
+  const vm = gV();
+  const snap = getDoubtSignature(ds, vm, `t:${tFilter}:${sortByVotes}:${q}:${JSON.stringify(openAns)}`);
+  if (!force && snap === lastTeacherSnap) return;
+  lastTeacherSnap = snap;
+
+  if (!ds.length) {
+    feed.innerHTML = '<div class="empty-state"><div class="ei">📭</div><p>No matching doubts in this view.</p></div>';
+    return;
+  }
+
+  const cm = { concept: 'pill-concept', exam: 'pill-exam', assignment: 'pill-assignment', general: 'pill-general' };
+  feed.innerHTML = ds.map(d => {
+    const op = openAns[d.id] || false;
+    const isNew = !seenIds.has(d.id);
+    seenIds.add(d.id);
+    const animStyle = isNew ? '' : 'style="animation:none"';
+    return `<div class="doubt-card ${d.status === 'answered' ? 'answered-card' : 'pending-card'}" ${animStyle}>
+      <div class="dc-question">${esc(d.text)}</div>
+      <div class="dc-meta">
+        <span class="pill ${cm[d.cat] || 'pill-general'}">${d.cat}</span>
+        <span class="pill pill-${d.status}">${d.status === 'answered' ? 'FAQ · Answered' : 'Pending'}</span>
+        <span style="font-size:0.65rem;color:var(--muted)">📚 ${esc(d.subj)}</span>
+        <button class="upvote-btn ${vm[d.id] ? 'voted' : ''}" onclick="toggleVote('${d.id}')">▲ <span>${d.upvotes}</span></button>
+        <button class="btn-del" onclick="tDel('${d.id}')" title="Moderate / Remove">🗑</button>
+        <span class="time-lbl">${ago(d.ts)}</span>
+      </div>
+      ${d.answer ? `<div class="dc-answer-box"><div class="dc-answer-lbl">✅ Teacher Response (Archived in FAQ)</div><div class="dc-answer-text">${esc(d.answer)}</div></div>` : ''}
+      <button class="btn-open-answer" onclick="togAns('${d.id}')">${d.answer ? '✏️ Edit Response' : '✏️ Answer & Archive to FAQ'}</button>
+      <div class="answer-form ${op ? 'open' : ''}" id="af-${d.id}">
+        <textarea id="at-${d.id}" placeholder="Write a clear explanation for the whole class..." rows="3">${esc(d.answer || '')}</textarea>
+        <div class="answer-form-btns">
+          <button class="btn-post-ans" onclick="postAns('${d.id}')">Publish Answer →</button>
+          <button class="btn-cancel-ans" onclick="togAns('${d.id}')">Cancel</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function togAns(id) {
+  openAns[id] = !openAns[id];
+  renderFeed(true);
+  if (openAns[id]) {
+    setTimeout(() => document.getElementById('at-' + id)?.focus(), 50);
+  }
+}
+
+function postAns(id) {
+  const el = document.getElementById('at-' + id);
+  if (!el) return;
+  const a = el.value.trim();
+  if (!a || a.length < 5) {
+    showToast('Write a response (min 5 characters)', 'error');
+    return;
+  }
+  const ds = gD();
+  const d = ds.find(x => x.id === id);
+  if (!d) return;
+  d.answer = a;
+  d.status = 'answered';
+  sD(ds);
+  openAns[id] = false;
+  showToast('✅ Response published & archived to FAQ!', 'success');
+  renderFeed(true);
+  updateMeta();
+  renderStudentFeed(true);
+}
+
+function toggleVote(id) {
+  const ds = gD();
+  const d = ds.find(x => x.id === id);
+  if (!d) return;
+  const vm = gV();
+  if (vm[id]) {
+    d.upvotes = Math.max(0, d.upvotes - 1);
+    delete vm[id];
+  } else {
+    d.upvotes++;
+    vm[id] = true;
+  }
+  sV(vm);
+  sD(ds);
+  if (!isTeacherEditing()) renderFeed(true);
+  renderStudentFeed(true);
+}
+
+function tDel(id) {
+  if (!confirm('Remove this submission?')) return;
+  delete openAns[id];
+  sD(gD().filter(d => d.id !== id));
+  showToast('Submission removed', 'info');
+  renderFeed(true);
+  updateMeta();
+  renderStudentFeed(true);
+}
+
+function setFilter(el) {
+  tFilter = el.dataset.f;
+  document.querySelectorAll('.filter-chip[data-f]').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  renderFeed(true);
+}
+
+function updateMeta() {
+  const all = gD();
+  document.getElementById('sm-total').textContent = all.length;
+  document.getElementById('sm-pending').textContent = all.filter(d => d.status === 'pending').length;
+  document.getElementById('sm-answered').textContent = all.filter(d => d.status === 'answered').length;
+  document.getElementById('sm-students').textContent = gSt();
+}
+
+/* STUDENT */
+function dIn(el, i) {
+  el.value = el.value.replace(/\D/g, '').slice(-1);
+  el.classList.toggle('filled', el.value !== '');
+  if (el.value && i < 4) document.getElementById('d' + (i + 1)).focus();
+  chkJoin();
+}
+
+function dKey(e, i) {
+  if (e.key === 'Backspace' && !document.getElementById('d' + i).value && i > 0) {
+    const p = document.getElementById('d' + (i - 1));
+    p.value = '';
+    p.classList.remove('filled');
+    p.focus();
+    chkJoin();
+  }
+  if (e.key === 'Enter') sJoin();
+}
+
+function dPaste(e) {
+  const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 5);
+  if (pasted.length === 5) {
+    e.preventDefault();
+    pasted.split('').forEach((c, i) => {
+      const el = document.getElementById('d' + i);
+      el.value = c;
+      el.classList.add('filled');
+    });
+    chkJoin();
+    document.getElementById('d4').focus();
+  }
+}
+
+const gCode = () => [0, 1, 2, 3, 4].map(i => document.getElementById('d' + i).value).join('');
+function chkJoin() { document.getElementById('btn-join').disabled = gCode().length !== 5; }
+
+function checkURL() {
+  const searchMatch = window.location.search.match(/[?&]code=(\d{5})/);
+  const hashMatch = window.location.hash.match(/[?&]code=(\d{5})/);
+  const m = searchMatch || hashMatch;
+  if (m) {
+    m[1].split('').forEach((c, i) => {
+      const el = document.getElementById('d' + i);
+      el.value = c;
+      el.classList.add('filled');
+    });
+    chkJoin();
+    setTimeout(sJoin, 400);
+  }
+}
+
+function sJoin() {
+  const t = gCode();
+  if (t.length !== 5) return;
+  const sess = gS();
+  if (!sess || sess.code !== t) {
+    document.getElementById('digit-group').classList.add('gate-shake');
+    setTimeout(() => document.getElementById('digit-group').classList.remove('gate-shake'), 450);
+    const e = document.getElementById('gate-err');
+    e.classList.add('show');
+    setTimeout(() => e.classList.remove('show'), 4000);
+    return;
+  }
+  joined = true;
+  iSt();
+  document.getElementById('joined-code').textContent = t;
+  document.getElementById('s-gate').style.display = 'none';
+  document.getElementById('s-form').style.display = 'block';
+  showToast('🎓 Joined session ' + t + ' anonymously!', 'success');
+  updateMeta();
+  renderStudentFeed(true);
+}
+
+function sLeave(silent = false) {
+  if (joined) {
+    dSt();
+    joined = false;
+    updateMeta();
+  }
+  lastStudentSnap = '';
+  document.getElementById('s-form').style.display = 'none';
+  document.getElementById('s-gate').style.display = 'block';
+  [0, 1, 2, 3, 4].forEach(i => {
+    const el = document.getElementById('d' + i);
+    el.value = '';
+    el.classList.remove('filled');
+  });
+  chkJoin();
+  if (!silent) showToast('Left session', 'info');
+}
+
+function sSubmit() {
+  const text = document.getElementById('s-doubt').value.trim();
+  const cat  = document.getElementById('s-cat').value;
+  const subj = document.getElementById('s-subj').value;
+  if (!text || text.length < 8) {
+    showToast('Write a slightly more detailed doubt (min 8 chars)', 'error');
+    return;
+  }
+  if (!gS()) {
+    showToast('Session ended by teacher.', 'error');
+    sLeave(true);
+    return;
+  }
+  const btn = document.getElementById('s-btn'), sp = document.getElementById('s-spin'), bt = document.getElementById('s-btn-txt');
+  btn.disabled = true;
+  sp.style.display = 'block';
+  bt.style.display = 'none';
+  setTimeout(() => {
+    const id = 'd' + Date.now();
+    const ds = gD();
+    ds.unshift({ id, text, cat, subj, upvotes: 1, ts: Date.now(), status: 'pending', answer: '' });
+    const vm = gV();
+    vm[id] = true;
+    sV(vm);
+    sD(ds);
+    document.getElementById('s-doubt').value = '';
+    updateChar();
+    btn.disabled = false;
+    sp.style.display = 'none';
+    bt.style.display = 'block';
+    const sf = document.getElementById('s-ok');
+    sf.style.display = 'block';
+    setTimeout(() => sf.style.display = 'none', 3200);
+    showToast('✓ Doubt submitted anonymously!', 'success');
+    if (!isTeacherEditing()) renderFeed(true);
+    updateMeta();
+    renderStudentFeed(true);
+  }, 350);
+}
+
+function setStudentTab(tab, btn) {
+  sTab = tab;
+  document.querySelectorAll('.s-subtab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderStudentFeed(true);
+}
+
+function renderStudentFeed(force = false) {
+  const el = document.getElementById('student-feed');
+  if (!el) return;
+  let ds = gD();
+  if (sTab === 'faq') ds = ds.filter(d => d.status === 'answered');
+  else ds = [...ds].sort((a, b) => b.upvotes - a.upvotes);
+
+  const vm = gV();
+  const snap = getDoubtSignature(ds, vm, `s:${sTab}`);
+  if (!force && snap === lastStudentSnap) return;
+  lastStudentSnap = snap;
+
+  if (!ds.length) {
+    el.innerHTML = `<div class="empty-state"><div class="ei">${sTab === 'faq' ? '📚' : '📭'}</div><p>${sTab === 'faq' ? 'No answered FAQs yet. Teachers can publish answers above.' : 'No doubts in this session yet. Be the first to ask!'}</p></div>`;
+    return;
+  }
+
+  const cm = { concept: 'pill-concept', exam: 'pill-exam', assignment: 'pill-assignment', general: 'pill-general' };
+  el.innerHTML = ds.map(d => {
+    const isNew = !seenIds.has('s_' + d.id);
+    seenIds.add('s_' + d.id);
+    const animStyle = isNew ? 'margin-bottom:8px' : 'margin-bottom:8px;animation:none';
+    return `
+    <div class="doubt-card ${d.status === 'answered' ? 'answered-card' : 'pending-card'}" style="${animStyle}">
+      <div class="dc-question">${esc(d.text)}</div>
+      <div class="dc-meta">
+        <span class="pill ${cm[d.cat] || 'pill-general'}">${d.cat}</span>
+        <span class="pill pill-${d.status}">${d.status === 'answered' ? 'Answered' : 'Pending'}</span>
+        <button class="upvote-btn ${vm[d.id] ? 'voted' : ''}" onclick="toggleVote('${d.id}')">▲ Upvote (${d.upvotes})</button>
+        <span class="time-lbl">${ago(d.ts)}</span>
+      </div>
+      ${d.answer ? `<div class="dc-answer-box"><div class="dc-answer-lbl">✅ Teacher's Answer</div><div class="dc-answer-text">${esc(d.answer)}</div></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function updateChar() {
+  const v = document.getElementById('s-doubt').value.length;
+  document.getElementById('char-lbl').textContent = v + ' / 500';
+  document.getElementById('char-fill').style.width = ((v / 500) * 100) + '%';
+}
+
+function switchRole(r) {
+  const st = document.getElementById('rt-student'), te = document.getElementById('rt-teacher');
+  if (r === 'teacher') {
+    te.className = 'role-tab t-active';
+    st.className = 'role-tab';
+    document.getElementById('teacher-panel').style.order = '1';
+    document.getElementById('student-panel').style.order = '2';
+  } else {
+    st.className = 'role-tab s-active';
+    te.className = 'role-tab';
+    document.getElementById('student-panel').style.order = '1';
+    document.getElementById('teacher-panel').style.order = '2';
+  }
+}
+
+function syncDemoState() {
+  const s = gS();
+  if (s) {
+    if (document.getElementById('t-active-session').style.display === 'none') {
+      showActive(s.code);
+    } else {
+      if (!isTeacherEditing()) renderFeed(false);
+      updateMeta();
+    }
+  } else {
+    lastTeacherSnap = '';
+    lastStudentSnap = '';
+    seenIds.clear();
+    if (document.getElementById('t-active-session').style.display !== 'none') {
+      document.getElementById('t-no-session').style.display = 'block';
+      document.getElementById('t-active-session').style.display = 'none';
+    }
+    if (joined) {
+      showToast('Session ended by teacher.', 'info');
+      sLeave(true);
+    }
+  }
+  if (joined) renderStudentFeed(false);
+}
+
+window.addEventListener('storage', syncDemoState);
+setInterval(syncDemoState, 2000);
+
+/* UI INTERACTIONS */
+function showPhase(n, btn) {
+  document.querySelectorAll('.phase-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.phase-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('ph' + n).classList.add('active');
+}
+function showPersona(id, btn) {
+  document.querySelectorAll('.ptab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.persona-content').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+function showIdeate(id, btn) {
+  document.querySelectorAll('.itab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.ipanel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+function setStep(el) {
+  document.querySelectorAll('.step-row').forEach(r => r.classList.remove('active'));
+  el.classList.add('active');
+  const p = el.querySelector('p');
+  if (p) document.getElementById('phone-preview').textContent = p.textContent;
+}
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  setTimeout(() => t.className = '', 2800);
+}
+document.getElementById('hamburger').addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('open'));
+document.querySelectorAll('.mm-lnk').forEach(a => a.addEventListener('click', () => document.getElementById('mobile-menu').classList.remove('open')));
+
+const cur = document.getElementById('cursor'), ring = document.getElementById('cursor-ring');
+let rx = 0, ry = 0, mx = 0, my = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cur.style.left = mx + 'px'; cur.style.top = my + 'px'; });
+(function animRing() { rx += (mx - rx) * 0.14; ry += (my - ry) * 0.14; ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; requestAnimationFrame(animRing); })();
+
+function initReveal() {
+  const obs = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } }); }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+}
+function initCounters() {
+  const obs = new IntersectionObserver(es => {
+    es.forEach(e => {
+      if (e.isIntersecting) {
+        const el = e.target, t = parseInt(el.dataset.target), s = el.dataset.suffix || '';
+        let v = 0; const inc = t / 60;
+        const ix = setInterval(() => { v += inc; if (v >= t) { v = t; clearInterval(ix); } el.textContent = Math.round(v) + s; }, 20);
+        obs.unobserve(el);
+      }
+    });
+  }, { threshold: 0.4 });
+  document.querySelectorAll('.counter').forEach(el => obs.observe(el));
+}
+function initNavSpy() {
+  const sections = document.querySelectorAll('section[id], div[id]');
+  const links = document.querySelectorAll('.nav-lnk');
+  window.addEventListener('scroll', () => {
+    let cur = '';
+    sections.forEach(s => { if (window.scrollY >= s.offsetTop - 130) cur = s.id; });
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+    document.getElementById('btt').classList.toggle('show', window.scrollY > 400);
+  });
+}
+function initPart() {
+  const c = document.getElementById('particles-canvas'), ctx = c.getContext('2d');
+  c.width = window.innerWidth; c.height = window.innerHeight;
+  window.addEventListener('resize', () => { c.width = window.innerWidth; c.height = window.innerHeight; });
+  const R = [{ r: 56, g: 189, b: 248 }, { r: 129, g: 140, b: 248 }, { r: 52, g: 211, b: 153 }];
+  const pts = Array.from({ length: 42 }, () => { const cl = R[Math.floor(Math.random() * 3)]; return { x: Math.random() * c.width, y: Math.random() * c.height, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25, rad: Math.random() * 1.8 + .4, ...cl }; });
+  (function draw() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    pts.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.x < 0) p.x = c.width; if (p.x > c.width) p.x = 0; if (p.y < 0) p.y = c.height; if (p.y > c.height) p.y = 0; ctx.beginPath(); ctx.arc(p.x, p.y, p.rad, 0, Math.PI * 2); ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},0.45)`; ctx.fill(); });
+    requestAnimationFrame(draw);
+  })();
+}
+
+function initApp() {
+  initPart(); initReveal(); initCounters(); initNavSpy();
+  const s = gS(); if (s) showActive(s.code);
+  checkURL();
+}
+
+let pct = 0;
+const lf = document.getElementById('lf');
+const lx = setInterval(() => {
+  pct += 25; if (pct > 100) pct = 100;
+  lf.style.width = pct + '%';
+  if (pct >= 100) {
+    clearInterval(lx);
+    setTimeout(() => { document.getElementById('loader').style.opacity = '0'; setTimeout(() => { document.getElementById('loader').style.display = 'none'; initApp(); }, 400); }, 250);
+  }
+}, 70);
+</script>
+</body>
+</html>
